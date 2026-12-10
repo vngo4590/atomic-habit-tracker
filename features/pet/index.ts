@@ -25,3 +25,6 @@ export * from "./model/food";
 export * from "./model/age";
 export * from "./model/pet-view";
 export * from "./model/world";
+export * from "./model/personality";
+export * from "./model/chatter";
+export * from "./model/ecosystem";

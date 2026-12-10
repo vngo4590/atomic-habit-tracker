@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, within, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StoreContextProvider } from "@/components/StoreProvider";
@@ -294,5 +294,23 @@ describe("PetEcosystem world", () => {
     // And "Fly" goes somewhere other than the current world
     fireEvent.click(screen.getByRole("button", { name: /^fly$/i }));
     expect(screen.queryByRole("heading", { name: "Metal World" })).toBeNull();
+  });
+
+  it("shows each pet's personality, ambition and needs alongside a living world", () => {
+    // Given one living pet
+    const store = testStoreContext({ pets: [makePet()] });
+    render(
+      <StoreContextProvider value={store}>
+        <PetEcosystem />
+      </StoreContextProvider>,
+    );
+
+    // Then its Sims-style status card lists traits, an ambition and 8 need meters
+    const card = screen.getByRole("article", { name: /status$/ });
+    expect(within(card).getByRole("list", { name: "Traits" }).children.length).toBe(3);
+    expect(within(card).getByText(/^Ambition:/)).toBeTruthy();
+    expect(card.querySelectorAll("meter")).toHaveLength(8);
+    // And the world contains fruit trees for pets to eat from
+    expect(screen.getAllByTestId("fruit-tree").length).toBeGreaterThanOrEqual(2);
   });
 });

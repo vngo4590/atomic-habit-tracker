@@ -2,7 +2,7 @@
 
 import { m, useReducedMotion } from "framer-motion";
 import { Plane, Shuffle } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 
 import { Button } from "@/components/ui";
 
@@ -11,27 +11,28 @@ import {
   WORLD_THEMES,
   WORLD_WIDTH,
   generateWorld,
+  groundYAt,
   mulberry32,
   nextRandomTheme,
   randomSeed,
-  wanderPath,
   type PetView,
   type WorldThemeId,
 } from "../..";
 import { MoodSprite } from "../MoodSprite";
+import { EcosystemLayer } from "./EcosystemLayer";
+import { PetStatusPanel } from "./PetStatusPanel";
+import { useEcosystem } from "./useEcosystem";
 import { WorldProps } from "./WorldProps";
 import styles from "./PetWorld.module.css";
-
-/** Seconds a pet takes to walk its whole wander loop once. */
-const WANDER_SECONDS = 24;
 
 /** Convert a world coordinate to a percentage of the stage (for CSS positioning). */
 const pct = (value: number, total: number) => `${(value / total) * 100}%`;
 
 /**
  * PetWorld is the pets' habitat: a procedurally generated landscape (see
- * `model/world.ts`) where every living companion strolls along its own seeded
- * route. The "Fly" button takes the whole party to a brand-new world — either a
+ * `model/world.ts`) where every living companion lives a little Sims-like life
+ * (`model/ecosystem.ts`): needs, traits, fruit, water, critters and chatter.
+ * The "Fly" button takes the whole party to a brand-new world — either a
  * chosen theme or a surprise one — by simply picking a fresh seed.
  *
  * The world lives in component state only (it is scenery, not user data), so
@@ -42,6 +43,8 @@ export function PetWorld({ pets }: { pets: readonly PetView[] }) {
   const reduceMotion = useReducedMotion();
   const [place, setPlace] = useState<{ seed: number; theme: WorldThemeId }>({ seed: 1, theme: "meadow" });
   const world = useMemo(() => generateWorld(place.seed, place.theme), [place]);
+  const eco = useEcosystem(world, pets);
+  const petsById = useMemo(() => new Map(pets.map((p) => [p.id, p])), [pets]);
 
   /** Fly to a new world: a specific theme, or a random different one. */
   const fly = (theme?: WorldThemeId) => {
@@ -99,6 +102,7 @@ export function PetWorld({ pets }: { pets: readonly PetView[] }) {
           className={styles.scene}
           viewBox={`0 0 ${WORLD_WIDTH} ${WORLD_HEIGHT}`}
           preserveAspectRatio="none"
+          shapeRendering="crispEdges"
           role="img"
           aria-label={`${world.theme.name} landscape`}
         >
@@ -109,13 +113,21 @@ export function PetWorld({ pets }: { pets: readonly PetView[] }) {
             </linearGradient>
           </defs>
           <rect width={WORLD_WIDTH} height={WORLD_HEIGHT} fill={`url(#${gradientId})`} />
-          <circle cx={world.orb.x} cy={world.orb.y} r={world.orb.r} fill={world.orb.color} />
+          {/* A square pixel sun/moon fits the retro RPG look. */}
+          <rect
+            x={world.orb.x - world.orb.r}
+            y={world.orb.y - world.orb.r}
+            width={world.orb.r * 2}
+            height={world.orb.r * 2}
+            fill={world.orb.color}
+          />
           {world.particles.map((p, i) => (
-            <m.circle
+            <m.rect
               key={i}
-              cx={p.x}
-              cy={p.y}
-              r={p.size}
+              x={p.x}
+              y={p.y}
+              width={Math.ceil(p.size) * 2}
+              height={Math.ceil(p.size) * 2}
               fill={world.particleColor}
               animate={reduceMotion ? undefined : { y: [0, -18, 0], opacity: [0.3, 1, 0.3] }}
               transition={{ duration: p.duration, delay: p.delay, repeat: Infinity, ease: "easeInOut" }}
@@ -125,33 +137,40 @@ export function PetWorld({ pets }: { pets: readonly PetView[] }) {
             <path key={i} d={layer.path} fill={layer.fill} />
           ))}
           <WorldProps props={world.props} />
+          <EcosystemLayer world={world} eco={eco} />
         </svg>
 
-        {pets.map((pet) => {
-          const path = wanderPath(world, pet.genome.seed);
-          const left = path.x.map((x) => pct(x, WORLD_WIDTH));
-          const top = path.y.map((y) => pct(y, WORLD_HEIGHT));
+        {eco.agents.map((agent) => {
+          const pet = petsById.get(agent.id);
+          if (!pet) return null;
+          // Live simulation position, passed to CSS as variables (dynamic data).
+          const position = {
+            "--x": pct(agent.x, WORLD_WIDTH),
+            "--y": pct(groundYAt(world, agent.x), WORLD_HEIGHT),
+            "--facing": agent.facing,
+          } as CSSProperties;
           return (
-            // Wander positions are Framer Motion keyframes (percent of the stage).
-            <m.div
-              key={pet.id}
-              className={styles.pet}
-              data-testid="world-pet"
-              initial={{ left: left[0], top: top[0] }}
-              animate={reduceMotion ? undefined : { left, top }}
-              transition={{ duration: WANDER_SECONDS, repeat: Infinity, ease: "easeInOut" }}
-            >
-              <MoodSprite
-                sprite={pet.sprite}
-                label={`${pet.name} exploring the ${world.theme.name}`}
-                animation={pet.mood.animation}
-                pixelSize={4}
-              />
+            <div key={agent.id} className={styles.pet} data-testid="world-pet" data-action={agent.action} style={position}>
+              {agent.speech ? (
+                <span className={styles.bubble} data-testid="speech-bubble">
+                  {agent.speech.text}
+                </span>
+              ) : null}
+              <div className={styles.flip}>
+                <MoodSprite
+                  sprite={pet.sprite}
+                  label={`${pet.name} exploring the ${world.theme.name}`}
+                  animation={agent.action === "sleep" && agent.busy !== null ? "slump" : agent.action === "play" ? "bounce" : pet.mood.animation}
+                  pixelSize={4}
+                />
+              </div>
               <span className={styles.name}>{pet.name}</span>
-            </m.div>
+            </div>
           );
         })}
       </m.div>
+
+      <PetStatusPanel eco={eco} />
     </section>
   );
 }

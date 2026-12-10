@@ -80,3 +80,117 @@
   padding: 0 var(--space-2);
   opacity: 0.85;
 }
+
+/* --- Living ecosystem (pixel RPG look) --- */
+
+.stage {
+  image-rendering: pixelated;
+}
+
+/* Pet position comes from the simulation via --x/--y; the short linear
+   transition smooths the 250 ms simulation ticks into a walk. */
+.pet {
+  left: var(--x);
+  top: var(--y);
+  transition: left 250ms linear, top 250ms linear;
+}
+
+.flip {
+  transform: scaleX(var(--facing, 1));
+}
+
+.bubble {
+  position: absolute;
+  bottom: 100%;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  font-family: ui-monospace, monospace;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--text);
+  padding: 0 var(--space-1);
+}
+
+.status {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.statusCard {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  font-size: var(--text-sm);
+}
+
+.statusHeader {
+  display: flex;
+  justify-content: space-between;
+}
+
+.activity {
+  color: var(--accent);
+  text-transform: capitalize;
+}
+
+.traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.traits li {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: var(--text-xs);
+}
+
+.ambition {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.needs {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+
+.need {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  align-items: center;
+  font-size: var(--text-xs);
+  text-transform: capitalize;
+}
+
+.need dd {
+  margin: 0;
+}
+
+.need meter {
+  width: 100%;
+}
+
+.log {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-left: var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pet {
+    transition: none;
+  }
+}

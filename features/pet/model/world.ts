@@ -187,6 +187,9 @@ export interface World {
 /** Horizontal spacing between terrain samples, in world units. */
 const SAMPLE_STEP = 25;
 
+/** Vertical pixel-grid size: terrain heights snap to multiples of this. */
+export const PIXEL = 10;
+
 const hsl = (h: number, s: number, l: number) =>
   `hsl(${Math.round(((h % 360) + 360) % 360)} ${Math.round(s)}% ${Math.round(l)}%)`;
 
@@ -204,23 +207,25 @@ function hillSamples(rng: () => number, baseY: number, amplitude: number): numbe
   for (let x = 0; x <= WORLD_WIDTH; x += SAMPLE_STEP) {
     const t = (x / WORLD_WIDTH) * Math.PI * 2;
     const y = waves.reduce((sum, w) => sum + Math.sin(t * w.freq + w.phase) * w.amp, baseY);
-    samples.push(Math.round(y * 10) / 10);
+    // Snap to the pixel grid so hills read as chunky RPG tiles.
+    samples.push(Math.round(y / PIXEL) * PIXEL);
   }
   return samples;
 }
 
-/** Turn hill samples into a closed SVG path filled down to the bottom edge. */
+/** Turn hill samples into a closed, stair-stepped (pixel-art) SVG path. */
 function samplesToPath(samples: number[]): string {
-  const line = samples.map((y, i) => `L${i * SAMPLE_STEP} ${y}`).join(" ");
+  const line = samples
+    .map((y, i) => `L${i * SAMPLE_STEP} ${y} L${Math.min((i + 1) * SAMPLE_STEP, WORLD_WIDTH)} ${y}`)
+    .join(" ");
   return `M0 ${WORLD_HEIGHT} ${line} L${WORLD_WIDTH} ${WORLD_HEIGHT} Z`;
 }
 
-/** Ground height at any x, linearly interpolated between samples. */
+/** Ground height at any x: the top of the pixel tile column under it. */
 export function groundYAt(world: World, x: number): number {
   const clamped = Math.min(Math.max(x, 0), WORLD_WIDTH);
-  const i = Math.min(Math.floor(clamped / SAMPLE_STEP), world.groundSamples.length - 2);
-  const t = (clamped - i * SAMPLE_STEP) / SAMPLE_STEP;
-  return world.groundSamples[i] * (1 - t) + world.groundSamples[i + 1] * t;
+  const i = Math.min(Math.floor(clamped / SAMPLE_STEP), world.groundSamples.length - 1);
+  return world.groundSamples[i];
 }
 
 /** A soft two-stop daytime sky: a light tint at the top fading to near-white. */
