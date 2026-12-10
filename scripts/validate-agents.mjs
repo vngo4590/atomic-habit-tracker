@@ -13,8 +13,8 @@ export const AGENT_DIR = ".github/agents";
 // Always-on files and their byte ceilings. These start at the current baseline
 // and get tightened when the instructions are slimmed down.
 export const ALWAYS_ON_BUDGETS = {
-  "AGENTS.md": 17_500,
-  ".github/copilot-instructions.md": 7_500,
+  "AGENTS.md": 8_000,
+  ".github/copilot-instructions.md": 1_000,
   "CLAUDE.md": 200,
 };
 
