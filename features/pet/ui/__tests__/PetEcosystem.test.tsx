@@ -270,3 +270,29 @@ describe("PetEcosystem", () => {
     expect(health.getAttribute("aria-valuenow")).toBe("100");
   });
 });
+
+describe("PetEcosystem world", () => {
+  afterEach(cleanup);
+
+  it("shows living pets roaming a world and flies to a chosen theme", () => {
+    // Given one living pet
+    const store = testStoreContext({ pets: [makePet()] });
+    render(
+      <StoreContextProvider value={store}>
+        <PetEcosystem />
+      </StoreContextProvider>,
+    );
+
+    // Then the pet appears in the default meadow world
+    expect(screen.getByRole("heading", { name: "Meadow World" })).toBeTruthy();
+    expect(screen.getAllByTestId("world-pet")).toHaveLength(1);
+
+    // When the user flies to the Metal world, the scene switches
+    fireEvent.click(screen.getByRole("button", { name: "Metal" }));
+    expect(screen.getByRole("heading", { name: "Metal World" })).toBeTruthy();
+
+    // And "Fly" goes somewhere other than the current world
+    fireEvent.click(screen.getByRole("button", { name: /^fly$/i }));
+    expect(screen.queryByRole("heading", { name: "Metal World" })).toBeNull();
+  });
+});

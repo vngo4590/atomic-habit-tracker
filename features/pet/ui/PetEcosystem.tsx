@@ -11,6 +11,7 @@ import { AdoptPanel } from "./AdoptPanel";
 import { FoodPanel } from "./FoodPanel";
 import { PetCard } from "./PetCard";
 import { usePetEcosystem } from "./usePetEcosystem";
+import { PetWorld } from "./world/PetWorld";
 import styles from "./PetEcosystem.module.css";
 
 const ADOPT_LABEL = "Adopt a companion";
@@ -76,6 +77,9 @@ export function PetEcosystem() {
               onClose={() => setAdoptOpenedAt(null)}
             />
           ) : null}
+
+          {/* The living companions roam a procedurally generated world. */}
+          {alive.length > 0 ? <PetWorld pets={alive} /> : null}
 
           {alive.length > 0 ? (
             <section aria-labelledby="pet-companions-title" className={styles.section}>

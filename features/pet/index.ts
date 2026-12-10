@@ -8,6 +8,7 @@
  *   - simulation.ts : real-time satiety/health decay and permanent death.
  *   - mood.ts       : maps vitals to an emotional state + idle animation.
  *   - pet-view.ts   : the alive cap, `PetRecord`/`PetView` and `buildPetView`.
+ *   - world.ts      : seeded procedural worlds (themes, terrain, props) + pet wander paths.
  *
  * UI and data layers should import from "@/features/pet" (this barrel) rather than
  * reaching into individual files, so the internal split can evolve freely.
@@ -23,3 +24,4 @@ export * from "./model/mood";
 export * from "./model/food";
 export * from "./model/age";
 export * from "./model/pet-view";
+export * from "./model/world";
