@@ -86,6 +86,7 @@ This project uses Next.js 16.2, React 19, TypeScript, Tailwind CSS 4, and the Ap
 
 ## Validation
 
+- After editing skills, agents or these instruction files, run `npm run agents:validate` (frontmatter, dangling skill/agent names, read-only agent tools, always-on size budgets, evals shape). It is also the first step of `npm run backend:validate`.
 - Run focused tests after changing helpers, store logic, or components with tests:
   `npm exec vitest run path/to/file.test.ts`
 - Run the full test suite when completing a phase:
@@ -123,26 +124,6 @@ Read `.agents/skills/atomic-habit-workflow/SKILL.md` at the start of every sessi
 
 ## Custom Agents
 
-### `atomic-log-orchestrator`
+Custom agents live in `.github/agents/*.agent.md`; `npm run agents:validate` checks that every agent or skill named here exists.
 
-- **Purpose:** Orchestrate parallel logging instrumentation across the codebase by deploying subagents to add, audit, and update logging in multiple files simultaneously.
-- **Agent type:** Orchestrator that deploys subagents in parallel by file category.
-- **Skills:** `atomic-habit-logging`, `atomic-habit-workflow`
-- **Trigger phrases:**
-  - "add logging to..."
-  - "audit log coverage for..."
-  - "ensure all files are instrumented"
-  - "check logging compliance"
-  - "update logging across..."
-- **Behavior:**
-  1. Scan the requested scope for files that lack logger imports.
-  2. Categorize the target files by type: server action, repository, API route, component, or page.
-  3. Deploy parallel subagents — one per file category — to add or update logging.
-  4. Require each subagent to follow the `atomic-habit-logging` skill rules.
-  5. Run validation after all subagents finish: `npm run typecheck`, `npm run lint`, `npm exec vitest run`.
-  6. Report a summary of instrumented files and any follow-up issues.
-- **Key rules:**
-  - Never log sensitive data; always follow the redaction rules defined by `atomic-habit-logging`.
-  - Server-side code uses `lib/logger.ts` — use `debug` for repositories and routes, `info` for server actions.
-  - Client-side code uses `lib/logger-client.ts` — keep logging development-only and use `info` for user interactions.
-  - Always validate the repo after instrumentation changes.
+- **Logging work** ("add logging to...", "audit log coverage", "check logging compliance"): there is no dedicated logging agent. Load the `atomic-habit-logging` skill (logger API, levels, redaction), scan the scope for files without logger imports, instrument them, then run `npm run typecheck && npm run lint:app && npm exec vitest run`.
