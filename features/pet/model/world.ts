@@ -223,6 +223,11 @@ export function groundYAt(world: World, x: number): number {
   return world.groundSamples[i] * (1 - t) + world.groundSamples[i + 1] * t;
 }
 
+/** A soft two-stop daytime sky: a light tint at the top fading to near-white. */
+function daySky(skyHue: number, sat: number): [string, string] {
+  return [hsl(skyHue, Math.max(sat, 30), 80), hsl(skyHue, Math.max(sat, 20), 93)];
+}
+
 /**
  * Generate a complete world from a seed and theme. Pure and deterministic:
  * calling it twice with the same arguments yields deep-equal results.
@@ -236,7 +241,10 @@ export function generateWorld(seed: number, themeId: WorldThemeId): World {
 
   const sky: [string, string] = theme.night
     ? [hsl(hue, sat, 12), hsl(hue + 30, sat, 28)]
-    : [hsl(hue + 90, Math.max(sat, 30), 78), hsl(hue + 60, Math.max(sat, 20), 92)];
+    : // Daytime skies stay in the natural blue range (a warm haze for the
+      // desert) instead of offsetting the ground hue, which produced purple
+      // oceans and green deserts.
+      daySky(theme.id === "desert" ? 40 : 205 + (hue - theme.hue), sat);
 
   const orb = {
     x: randInt(rng, 120, 880),
