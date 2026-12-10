@@ -1,6 +1,6 @@
 ---
 name: atomic-habit-skill-editor
-description: Automatically observes each session or command interaction and keeps all atomic-habit-* project skills current. Triggers at the start of every response turn — scan the current conversation context and recent repo changes for skill improvement opportunities, log them to the backlog, and apply high-confidence ones immediately. Only edits skills whose folder name starts with "atomic-habit-" under .agents/skills/. Uses the skill-improvement-loop workflows for observation, logging, and implementation. Also trigger explicitly when the user says "update skills", "refresh skills", or after a significant coding or planning session.
+description: Keeps atomic-habit-* project skills current by logging and applying skill improvement opportunities. Use explicitly when the user says "update skills" or "refresh skills", or once at the end of a substantial coding, debugging or planning session. Do not run every turn. Only edits skills whose folder name starts with "atomic-habit-" under .agents/skills/; uses the skill-improvement-loop scripts.
 ---
 
 # Atomicly Skill Editor
@@ -19,9 +19,9 @@ This skill keeps the `atomic-habit-*` project skills accurate and up-to-date as 
 
 Never log opportunities for, or edit, skills outside this prefix.
 
-## Per-Turn Observation (Automatic Mode)
+## End-of-Session Observation
 
-At the start of each response turn, do a lightweight scan — no file reads required unless something concrete is spotted:
+When invoked (explicitly or at the end of a substantial session), do a lightweight scan — no file reads required unless something concrete is spotted:
 
 1. **Scan the current conversation** for anything that would make an existing `atomic-habit-*` skill more accurate:
    - A correction the user gave that contradicts a skill's current content.

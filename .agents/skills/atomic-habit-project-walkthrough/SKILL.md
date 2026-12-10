@@ -46,6 +46,7 @@ For **all** local dev commands (DB lifecycle, seed/demo data, validation, kube o
 | Test mocking patterns + jsdom/ESM gotchas | **`atomic-habit-test-mocking-patterns`** |
 | Overall test engineering | **`atomic-habit-test-engineer`** |
 | Forward-deploy / production / infra | **`atomic-habit-forward-deploy-engineer`** |
+| PR preview environments (ephemeral Azure stacks) | **`atomic-habit-pr-preview-env`** |
 | Branch / commit / push workflow | **`atomic-habit-workflow`** |
 | Pre-push validation gate | **`atomic-habit-pre-push-checklist`** |
 
