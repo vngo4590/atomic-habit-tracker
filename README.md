@@ -38,7 +38,7 @@ Navigation (ADR-0003): a 240px sidebar on desktop (≥1024px) with Today, Habits
 
 Prerequisites:
 
-- Node.js 22.22.2 or newer in the 22.x line, 24.15.0 or newer in the 24.x line, or Node.js 26 or newer.
+- Node.js 26 (current LTS) or newer — enforced by the `engines` field in `package.json`.
 - Docker Desktop or a compatible Docker engine.
 - PowerShell 7 or Windows PowerShell.
 
