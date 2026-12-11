@@ -311,6 +311,8 @@ describe("PetEcosystem world", () => {
     expect(within(card).getByRole("list", { name: "Traits" }).children.length).toBe(3);
     expect(within(card).getByText(/^Ambition:/)).toBeTruthy();
     expect(card.querySelectorAll("meter")).toHaveLength(8);
+    expect(within(card).getByRole("meter", { name: "hunger" })).toBeTruthy();
+    expect(within(card).getByRole("meter", { name: "thirst" })).toBeTruthy();
     // And the world contains fruit trees for pets to eat from
     expect(screen.getAllByTestId("fruit-tree").length).toBeGreaterThanOrEqual(2);
   });

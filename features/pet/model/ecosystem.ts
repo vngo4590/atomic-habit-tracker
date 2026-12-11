@@ -290,7 +290,7 @@ export function stepEcosystem(prev: EcosystemState, dt: number, rng: () => numbe
         agent.targetX = prey.x;
       } else if (agent.action === "chat" || agent.action === "hug") {
         const friend = state.agents.find((a) => a.id === agent.targetId);
-        if (friend) agent.targetX = friend.x + (friend.x > agent.x ? -30 : 30);
+        if (friend) agent.targetX = clamp(friend.x + (friend.x > agent.x ? -30 : 30), 0, WORLD_WIDTH);
       }
       const gap = agent.targetX - agent.x;
       const step = PET_SPEED * dt * (hasTrait(agent.personality, "active") ? 1.3 : 1);

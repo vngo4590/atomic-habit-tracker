@@ -28,7 +28,7 @@ export function PetStatusPanel({ eco }: { eco: EcosystemState }) {
               <div key={need} className={styles.need}>
                 <dt>{need}</dt>
                 <dd>
-                  <meter min={0} max={100} low={30} high={70} optimum={100} value={Math.round(agent.needs[need])} />
+                  <meter aria-label={need} min={0} max={100} low={30} high={70} optimum={100} value={Math.round(agent.needs[need])} />
                 </dd>
               </div>
             ))}

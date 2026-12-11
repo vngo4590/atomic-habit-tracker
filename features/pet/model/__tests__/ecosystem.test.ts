@@ -64,6 +64,18 @@ describe("ecosystem", () => {
     }
   });
 
+  it.each([
+    { agentX: 10, friendX: 20, expected: 0 },
+    { agentX: 990, friendX: 980, expected: 1000 },
+  ])("clamps social targets at the world edges", ({ agentX, friendX, expected }) => {
+    const eco = createEcosystem(world, pets);
+    Object.assign(eco.agents[0], { x: agentX, action: "chat", targetId: "b", busy: null });
+    Object.assign(eco.agents[1], { x: friendX, busy: 10 });
+    const next = stepEcosystem(eco, 0.25, () => 0.5);
+    expect(next.agents[0].targetX).toBe(expected);
+    expect(next.agents[0].x).toBe(expected);
+  });
+
   it("lets pets act on their needs, talk and form relationships over time", () => {
     const eco = run(createEcosystem(world, pets), 180);
     expect(eco.log.length).toBeGreaterThan(0);
