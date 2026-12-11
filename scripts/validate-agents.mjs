@@ -20,7 +20,7 @@ export const ALWAYS_ON_BUDGETS = {
 
 // Agents that must only read/search: they may not declare edit/execute tools.
 export const READ_ONLY_AGENTS = new Set(["atomic-openspec-tracker", "atomic-openspec-planner"]);
-const WRITE_TOOLS = new Set(["edit", "execute", "write", "shell", "bash"]);
+const WRITE_TOOLS = new Set(["*", "edit", "execute", "write", "shell", "bash", "powershell", "multiedit", "notebookedit"]);
 
 // Names owned by installed plugins rather than this repo.
 const EXTERNAL_PREFIXES = ["web-all-in-one-ai:", "best-practices-agents:"];
@@ -34,6 +34,24 @@ const IGNORED_REFS = new Set(["atomic-habit-tracker", "atomic-habit"]);
 // workflows that may not be installed; we don't hand-edit them, so skip their refs.
 const isGeneratedOpenSpec = (file) => /[\\/]openspec[^\\/]*[\\/]/.test(file);
 
+function stripYamlComment(text) {
+  let quote = null;
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+    if (quote === '"' && char === "\\") {
+      i += 1;
+    } else if (char === quote) {
+      if (quote === "'" && text[i + 1] === "'") i += 1;
+      else quote = null;
+    } else if (!quote && (char === "'" || char === '"')) {
+      quote = char;
+    } else if (!quote && char === "#" && (i === 0 || /\s/.test(text[i - 1]))) {
+      return text.slice(0, i).trimEnd();
+    }
+  }
+  return text;
+}
+
 /** Parse a minimal YAML frontmatter block: top-level `key: value` and `key: |` blocks. */
 export function parseFrontmatter(text) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
@@ -43,12 +61,13 @@ export function parseFrontmatter(text) {
   for (const line of match[1].split(/\r?\n/)) {
     const kv = /^([A-Za-z_][\w-]*):\s*(.*)$/.exec(line);
     if (kv) {
-      const [, key, raw] = kv;
+      const [, key, value] = kv;
+      const raw = stripYamlComment(value);
       if (raw === "|" || raw === ">" || raw === "|-" || raw === ">-") {
         data[key] = "";
         blockKey = key;
       } else {
-        data[key] = raw.replace(/^["']|["']$/g, "");
+        data[key] = key === "tools" ? raw : raw.replace(/^["']|["']$/g, "");
         blockKey = raw === "" ? key : null;
       }
     } else if (blockKey && /^\s+/.test(line)) {
@@ -66,25 +85,8 @@ export function parseFrontmatter(text) {
 /** `tools:` may be `[a, b]`, `a, b`, or a YAML list. */
 export function parseTools(value) {
   if (value === undefined) return undefined;
-  const stripComment = (text) => {
-    let quote = null;
-    for (let i = 0; i < text.length; i += 1) {
-      const char = text[i];
-      if (quote === '"' && char === "\\") {
-        i += 1;
-      } else if (char === quote) {
-        if (quote === "'" && text[i + 1] === "'") i += 1;
-        else quote = null;
-      } else if (!quote && (char === "'" || char === '"')) {
-        quote = char;
-      } else if (!quote && char === "#" && (i === 0 || /\s/.test(text[i - 1]))) {
-        return text.slice(0, i).trimEnd();
-      }
-    }
-    return text;
-  };
-  if (Array.isArray(value)) return value.map(stripComment).map((t) => t.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
-  return stripComment(value).replace(/^\[|\]$/g, "").split(",").map((t) => t.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+  if (Array.isArray(value)) return value.map(stripYamlComment).map((t) => t.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+  return stripYamlComment(value).replace(/^\[|\]$/g, "").split(",").map((t) => t.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
 }
 
 function listDirs(dir) {
@@ -174,7 +176,7 @@ export function validate(root, options = {}) {
       if (fm.name && fm.name !== stem) problems.push(`${rel(file)}: name "${fm.name}" does not match file name`);
       const tools = parseTools(fm.tools);
       if (readOnly.has(stem) && tools) {
-        const bad = tools.filter((t) => WRITE_TOOLS.has(t.toLowerCase()));
+        const bad = tools.filter((t) => WRITE_TOOLS.has(t.toLowerCase().split("/")[0]));
         if (bad.length) problems.push(`${rel(file)}: read-only agent declares write tools: ${bad.join(", ")}`);
       }
     }

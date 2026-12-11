@@ -76,12 +76,28 @@ describe("agents:validate", () => {
     ]);
   });
 
-  it.each(["tools: [edit] # file access\n", "tools:\n  - edit # file access\n", "tools:\n  - 'edit' # file access\n"])(
+  it.each([
+    "tools: [edit] # file access\n",
+    "tools:\n  - edit # file access\n",
+    "tools:\n  - 'edit' # file access\n",
+    "tools: # file access\n  - edit\n",
+    "tools: 'edit' # file access\n",
+  ])(
     "flags write tools with YAML comments",
     (tools) => {
       const root = fixture({ ".github/agents/atomic-tracker.agent.md": agent("atomic-tracker", tools) });
       expect(validate(root, { budgets: {}, readOnlyAgents: new Set(["atomic-tracker"]) })).toEqual([
         ".github/agents/atomic-tracker.agent.md: read-only agent declares write tools: edit",
+      ]);
+    },
+  );
+
+  it.each(["*", "powershell", "MultiEdit", "NotebookEdit", "edit/createFile", "execute/runInTerminal"])(
+    "flags write-capable tool %s on a read-only agent",
+    (tool) => {
+      const root = fixture({ ".github/agents/atomic-tracker.agent.md": agent("atomic-tracker", `tools: ['${tool}']\n`) });
+      expect(validate(root, { budgets: {}, readOnlyAgents: new Set(["atomic-tracker"]) })).toEqual([
+        `.github/agents/atomic-tracker.agent.md: read-only agent declares write tools: ${tool}`,
       ]);
     },
   );
