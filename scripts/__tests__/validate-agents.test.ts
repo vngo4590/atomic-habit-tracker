@@ -84,8 +84,12 @@ describe("agents:validate", () => {
     "tools: 'edit' # file access\n",
     "tools: [read,\n  edit]\n",
     "tools:\n- edit\n",
+    '"tools": [edit]\n',
+    "tools: !!seq [edit]\n",
+    "tools: [read, &w edit]\n",
+    "tools: >-\n  edit\n",
   ])(
-    "flags write tools with YAML comments",
+    "flags write tools declared as %j",
     (tools) => {
       const root = fixture({ ".github/agents/atomic-tracker.agent.md": agent("atomic-tracker", tools) });
       expect(validate(root, { budgets: {}, readOnlyAgents: new Set(["atomic-tracker"]) })).toEqual([
@@ -103,6 +107,18 @@ describe("agents:validate", () => {
       ]);
     },
   );
+
+  it.each([
+    ["tools: [read, edit\n", "invalid YAML frontmatter"],
+    ["tools: [read]\ntools: [edit]\n", "invalid YAML frontmatter"],
+    ["tools:\n  edit: true\n", "`tools` must be a string or a list of strings"],
+    ["tools: [read, [edit]]\n", "`tools` must be a string or a list of strings"],
+  ])("rejects unsupported tools declaration %j instead of guessing", (tools, message) => {
+    const root = fixture({ ".github/agents/atomic-tracker.agent.md": agent("atomic-tracker", tools) });
+    const problems = validate(root, { budgets: {}, readOnlyAgents: new Set(["atomic-tracker"]) });
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain(message);
+  });
 
   it("flags oversize always-on files", () => {
     const root = fixture({ "AGENTS.md": "x".repeat(50) });

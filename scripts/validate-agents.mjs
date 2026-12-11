@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Deterministic guardrails for the repo's AI harness (skills, agents, always-on
-// instructions, evals). Dependency-free on purpose. Run: `npm run agents:validate`.
+// instructions, evals). Only depends on the `yaml` parser. Run: `npm run agents:validate`.
 // Exits non-zero and prints one line per problem when anything is wrong.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { parse as parseYaml } from "yaml";
 
 export const SKILL_ROOTS = [".agents/skills"];
 export const EVALS_DIR = ".agents/evals";
@@ -34,61 +36,36 @@ const IGNORED_REFS = new Set(["atomic-habit-tracker", "atomic-habit"]);
 // workflows that may not be installed; we don't hand-edit them, so skip their refs.
 const isGeneratedOpenSpec = (file) => /[\\/]openspec[^\\/]*[\\/]/.test(file);
 
-function stripYamlComment(text) {
-  let quote = null;
-  for (let i = 0; i < text.length; i += 1) {
-    const char = text[i];
-    if (quote === '"' && char === "\\") {
-      i += 1;
-    } else if (char === quote) {
-      if (quote === "'" && text[i + 1] === "'") i += 1;
-      else quote = null;
-    } else if (!quote && (char === "'" || char === '"')) {
-      quote = char;
-    } else if (!quote && char === "#" && (i === 0 || /\s/.test(text[i - 1]))) {
-      return text.slice(0, i).trimEnd();
-    }
-  }
-  return text;
-}
-
-/** Parse a minimal YAML frontmatter block: top-level `key: value` and `key: |` blocks. */
+/**
+ * Parse the YAML frontmatter block with a real YAML parser so comments, quoting,
+ * flow/block lists and multi-line values are read exactly as agent runtimes read them.
+ * Returns null when there is no frontmatter; throws on invalid YAML.
+ */
 export function parseFrontmatter(text) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
   if (!match) return null;
-  const data = {};
-  let blockKey = null;
-  for (const line of match[1].split(/\r?\n/)) {
-    const kv = /^([A-Za-z_][\w-]*):\s*(.*)$/.exec(line);
-    if (kv) {
-      const [, key, value] = kv;
-      const raw = stripYamlComment(value);
-      if (raw === "|" || raw === ">" || raw === "|-" || raw === ">-") {
-        data[key] = "";
-        blockKey = key;
-      } else {
-        data[key] = key === "tools" ? raw : raw.replace(/^["']|["']$/g, "");
-        blockKey = raw === "" || (key === "tools" && raw.startsWith("[") && !raw.endsWith("]")) ? key : null;
-      }
-    } else if (blockKey && (/^\s+/.test(line) || (blockKey === "tools" && /^-\s+/.test(line)))) {
-      const item = /^\s*-\s+(.*)$/.exec(line);
-      if (item && (data[blockKey] === "" || Array.isArray(data[blockKey]))) {
-        data[blockKey] = [...(Array.isArray(data[blockKey]) ? data[blockKey] : []), item[1]];
-      } else if (!Array.isArray(data[blockKey])) {
-        data[blockKey] = `${data[blockKey]} ${stripYamlComment(line.trim())}`.trim();
-        if (blockKey === "tools" && data[blockKey].startsWith("[") && data[blockKey].endsWith("]")) blockKey = null;
-      }
-    }
-  }
+  const data = parseYaml(match[1]);
+  if (data === null || data === undefined) return {};
+  if (typeof data !== "object" || Array.isArray(data)) throw new Error("frontmatter must be a YAML mapping");
   return data;
 }
 
-/** `tools:` may be `[a, b]`, `a, b`, or a YAML list. */
+/**
+ * `tools:` may be a YAML list or a comma-separated string. Anything else (a
+ * mapping, numbers, nested lists) is rejected rather than guessed at.
+ */
 export function parseTools(value) {
   if (value === undefined) return undefined;
-  if (Array.isArray(value)) return value.map(stripYamlComment).map((t) => t.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
-  return stripYamlComment(value).replace(/^\[|\]$/g, "").split(",").map((t) => t.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+  if (value === null) return [];
+  const items = typeof value === "string" ? value.split(",") : value;
+  if (!Array.isArray(items) || !items.every((t) => typeof t === "string")) {
+    throw new Error("`tools` must be a string or a list of strings");
+  }
+  return items.map((t) => t.trim()).filter(Boolean);
 }
+
+/** True when a tool name (or its namespace, as in `edit/createFile`) can write or execute. */
+export const isWriteTool = (tool) => WRITE_TOOLS.has(tool.toLowerCase().split("/")[0].trim());
 
 function listDirs(dir) {
   return existsSync(dir) ? readdirSync(dir).filter((d) => statSync(join(dir, d)).isDirectory()) : [];
@@ -130,6 +107,18 @@ export function validateEvals(json, routing = false) {
   return errors;
 }
 
+/** Read and parse a file's frontmatter, recording a problem when it is missing or invalid. */
+function readFrontmatter(file, rel, problems) {
+  try {
+    const fm = parseFrontmatter(readFileSync(file, "utf8"));
+    if (!fm) problems.push(`${rel(file)}: missing YAML frontmatter`);
+    return fm;
+  } catch (error) {
+    problems.push(`${rel(file)}: invalid YAML frontmatter (${error.message.split("\n")[0]})`);
+    return null;
+  }
+}
+
 /** Validate the harness rooted at `root`. Returns a list of human-readable problems. */
 export function validate(root, options = {}) {
   const budgets = options.budgets ?? ALWAYS_ON_BUDGETS;
@@ -147,9 +136,8 @@ export function validate(root, options = {}) {
         problems.push(`${rel(file)}: missing SKILL.md`);
         continue;
       }
-      const fm = parseFrontmatter(readFileSync(file, "utf8"));
-      if (!fm) problems.push(`${rel(file)}: missing YAML frontmatter`);
-      else {
+      const fm = readFrontmatter(file, rel, problems);
+      if (fm) {
         if (!fm.name) problems.push(`${rel(file)}: frontmatter missing \`name\``);
         if (!fm.description) problems.push(`${rel(file)}: frontmatter missing \`description\``);
         if (fm.name && fm.name !== dir) problems.push(`${rel(file)}: name "${fm.name}" does not match folder "${dir}"`);
@@ -164,20 +152,23 @@ export function validate(root, options = {}) {
   if (existsSync(agentDir)) {
     for (const f of readdirSync(agentDir).filter((n) => n.endsWith(".agent.md"))) {
       const file = join(agentDir, f);
-      const fm = parseFrontmatter(readFileSync(file, "utf8"));
       const stem = basename(f, ".agent.md");
       known.add(stem);
       scanned.push(file);
-      if (!fm) {
-        problems.push(`${rel(file)}: missing YAML frontmatter`);
-        continue;
-      }
+      const fm = readFrontmatter(file, rel, problems);
+      if (!fm) continue;
       if (!fm.name) problems.push(`${rel(file)}: frontmatter missing \`name\``);
       if (!fm.description) problems.push(`${rel(file)}: frontmatter missing \`description\``);
       if (fm.name && fm.name !== stem) problems.push(`${rel(file)}: name "${fm.name}" does not match file name`);
-      const tools = parseTools(fm.tools);
+      let tools;
+      try {
+        tools = parseTools(fm.tools);
+      } catch (error) {
+        problems.push(`${rel(file)}: ${error.message}`);
+        continue;
+      }
       if (readOnly.has(stem) && tools) {
-        const bad = tools.filter((t) => WRITE_TOOLS.has(t.toLowerCase().split("/")[0]));
+        const bad = tools.filter(isWriteTool);
         if (bad.length) problems.push(`${rel(file)}: read-only agent declares write tools: ${bad.join(", ")}`);
       }
     }
