@@ -54,7 +54,7 @@ export function parseFrontmatter(text) {
     } else if (blockKey && /^\s+/.test(line)) {
       const item = /^\s+-\s*(.*)$/.exec(line);
       if (item && (data[blockKey] === "" || Array.isArray(data[blockKey]))) {
-        data[blockKey] = [...(Array.isArray(data[blockKey]) ? data[blockKey] : []), item[1].replace(/^["']|["']$/g, "")];
+        data[blockKey] = [...(Array.isArray(data[blockKey]) ? data[blockKey] : []), item[1]];
       } else if (!Array.isArray(data[blockKey])) {
         data[blockKey] = `${data[blockKey]} ${line.trim()}`.trim();
       }
@@ -66,8 +66,25 @@ export function parseFrontmatter(text) {
 /** `tools:` may be `[a, b]`, `a, b`, or a YAML list. */
 export function parseTools(value) {
   if (value === undefined) return undefined;
-  if (Array.isArray(value)) return value;
-  return value.replace(/^\[|\]$/g, "").split(",").map((t) => t.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+  const stripComment = (text) => {
+    let quote = null;
+    for (let i = 0; i < text.length; i += 1) {
+      const char = text[i];
+      if (quote === '"' && char === "\\") {
+        i += 1;
+      } else if (char === quote) {
+        if (quote === "'" && text[i + 1] === "'") i += 1;
+        else quote = null;
+      } else if (!quote && (char === "'" || char === '"')) {
+        quote = char;
+      } else if (!quote && char === "#" && (i === 0 || /\s/.test(text[i - 1]))) {
+        return text.slice(0, i).trimEnd();
+      }
+    }
+    return text;
+  };
+  if (Array.isArray(value)) return value.map(stripComment).map((t) => t.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+  return stripComment(value).replace(/^\[|\]$/g, "").split(",").map((t) => t.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
 }
 
 function listDirs(dir) {
@@ -84,11 +101,23 @@ function walk(dir, out = []) {
   return out;
 }
 
-export function validateEvals(json) {
+export function validateEvals(json, routing = false) {
   const errors = [];
   if (!json || typeof json !== "object" || !Array.isArray(json.evals)) return ["must be an object with an `evals` array"];
   json.evals.forEach((e, i) => {
     if (!e || typeof e.prompt !== "string" || !e.prompt.trim()) errors.push(`evals[${i}].prompt must be a non-empty string`);
+    if (routing) {
+      if (!e || typeof e.expected_skill !== "string" || !e.expected_skill.trim()) {
+        errors.push(`evals[${i}].expected_skill must be a non-empty string`);
+      }
+    } else {
+      if (!e || typeof e.expected_output !== "string" || !e.expected_output.trim()) {
+        errors.push(`evals[${i}].expected_output must be a non-empty string`);
+      }
+      if (!e || typeof e.should_trigger !== "boolean") {
+        errors.push(`evals[${i}].should_trigger must be a boolean`);
+      }
+    }
     for (const key of ["must", "must_not"]) {
       if (e && e[key] !== undefined && !(Array.isArray(e[key]) && e[key].every((s) => typeof s === "string"))) {
         errors.push(`evals[${i}].${key} must be an array of strings`);
@@ -159,20 +188,25 @@ export function validate(root, options = {}) {
     if (size > max) problems.push(`${file}: ${size} bytes exceeds always-on budget of ${max}`);
     scanned.push(full);
   }
+  scanned.push(...walk(join(root, ".github/instructions")).filter((f) => f.endsWith(".md")));
 
   // 2. Dangling references to skills/agents.
   for (const file of new Set(scanned)) {
     if (isGeneratedOpenSpec(file)) continue;
     const text = readFileSync(file, "utf8");
     for (const [, ref] of text.matchAll(REF_PATTERN)) {
-      if (EXTERNAL_PREFIXES.some((p) => ref.startsWith(p)) || ref.includes(":")) continue;
+      if (EXTERNAL_PREFIXES.some((p) => ref.startsWith(p))) continue;
       if (IGNORED_REFS.has(ref) || known.has(ref)) continue;
       problems.push(`${rel(file)}: references unknown skill/agent "${ref}"`);
     }
   }
 
   // 5. evals/evals.json shape.
-  for (const file of [...SKILL_ROOTS, AGENT_DIR, EVALS_DIR].flatMap((d) => walk(join(root, d))).filter((f) => f.endsWith("evals.json"))) {
+  const evalFiles = [
+    ...[...SKILL_ROOTS, AGENT_DIR].flatMap((d) => walk(join(root, d))).filter((f) => f.endsWith("evals.json")),
+    ...walk(join(root, EVALS_DIR)).filter((f) => f.endsWith(".json")),
+  ];
+  for (const file of evalFiles) {
     let json;
     try {
       json = JSON.parse(readFileSync(file, "utf8"));
@@ -180,7 +214,7 @@ export function validate(root, options = {}) {
       problems.push(`${rel(file)}: invalid JSON (${error.message})`);
       continue;
     }
-    for (const e of validateEvals(json)) problems.push(`${rel(file)}: ${e}`);
+    for (const e of validateEvals(json, rel(file).startsWith(`${EVALS_DIR}/`))) problems.push(`${rel(file)}: ${e}`);
   }
 
   return [...new Set(problems)];

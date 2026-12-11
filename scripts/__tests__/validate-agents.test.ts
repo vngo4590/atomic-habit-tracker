@@ -58,6 +58,15 @@ describe("agents:validate", () => {
     ]);
   });
 
+  it("checks path-scoped instructions and rejects unknown plugin namespaces", () => {
+    const root = fixture({
+      ".github/instructions/tests.instructions.md": "Use atomic-missing or unknown-plugin:atomic-ghost.",
+    });
+    const problems = validate(root, { budgets: {} }).join("\n");
+    expect(problems).toContain('unknown skill/agent "atomic-missing"');
+    expect(problems).toContain('unknown skill/agent "unknown-plugin:atomic-ghost"');
+  });
+
   it("flags write tools on read-only agents", () => {
     const root = fixture({
       ".github/agents/atomic-tracker.agent.md": agent("atomic-tracker", "tools: ['read', 'edit', 'execute']\n"),
@@ -66,6 +75,16 @@ describe("agents:validate", () => {
       ".github/agents/atomic-tracker.agent.md: read-only agent declares write tools: edit, execute",
     ]);
   });
+
+  it.each(["tools: [edit] # file access\n", "tools:\n  - edit # file access\n", "tools:\n  - 'edit' # file access\n"])(
+    "flags write tools with YAML comments",
+    (tools) => {
+      const root = fixture({ ".github/agents/atomic-tracker.agent.md": agent("atomic-tracker", tools) });
+      expect(validate(root, { budgets: {}, readOnlyAgents: new Set(["atomic-tracker"]) })).toEqual([
+        ".github/agents/atomic-tracker.agent.md: read-only agent declares write tools: edit",
+      ]);
+    },
+  );
 
   it("flags oversize always-on files", () => {
     const root = fixture({ "AGENTS.md": "x".repeat(50) });
@@ -79,14 +98,25 @@ describe("agents:validate", () => {
       ".agents/skills/atomic-habit-a/SKILL.md": skill("atomic-habit-a"),
       ".agents/skills/atomic-habit-a/evals/evals.json": "{not json",
       ".github/agents/evals.json": JSON.stringify({ evals: [{ prompt: "" }] }),
+      ".agents/evals/routing.json": "{invalid",
     });
     const problems = validate(root, { budgets: {} }).join("\n");
     expect(problems).toContain("atomic-habit-a/evals/evals.json: invalid JSON");
     expect(problems).toContain(".github/agents/evals.json: evals[0].prompt must be a non-empty string");
+    expect(problems).toContain(".agents/evals/routing.json: invalid JSON");
   });
 
   it("accepts a well-shaped evals object", () => {
-    expect(validateEvals({ evals: [{ prompt: "Add a habit", must: ["load skill"], must_not: [] }] })).toEqual([]);
+    expect(validateEvals({ evals: [{ prompt: "Add a habit", expected_output: "load skill", should_trigger: true }] })).toEqual([]);
+    expect(validateEvals({ evals: [{ prompt: "Add a habit", expected_skill: "atomic-habit-workflow" }] }, true)).toEqual([]);
     expect(validateEvals([])).toEqual(["must be an object with an `evals` array"]);
+    expect(validateEvals({ evals: [{ prompt: "test", expected_output: 42, should_trigger: "false" }] })).toEqual([
+      "evals[0].expected_output must be a non-empty string",
+      "evals[0].should_trigger must be a boolean",
+    ]);
+    expect(validateEvals({ evals: [{ prompt: "test" }] })).toEqual([
+      "evals[0].expected_output must be a non-empty string",
+      "evals[0].should_trigger must be a boolean",
+    ]);
   });
 });
