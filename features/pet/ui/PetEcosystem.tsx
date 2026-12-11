@@ -1,20 +1,27 @@
 "use client";
 
 import { Plus, Sprout } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import { useStoreContext } from "@/components/StoreProvider";
 import { Button, EmptyState, PageHeader, Skeleton } from "@/components/ui";
 import { useMounted } from "@/lib/hooks/useMounted";
 
-import { AdoptPanel } from "./AdoptPanel";
 import { FoodPanel } from "./FoodPanel";
 import { PetCard } from "./PetCard";
 import { usePetEcosystem } from "./usePetEcosystem";
-import { PetWorld } from "./world/PetWorld";
 import styles from "./PetEcosystem.module.css";
 
 const ADOPT_LABEL = "Adopt a companion";
+const AdoptPanel = dynamic(() => import("./AdoptPanel").then((mod) => mod.AdoptPanel), {
+  ssr: false,
+  loading: () => <div aria-busy="true" aria-label="Loading adoption form"><Skeleton height={220} /></div>,
+});
+const PetWorld = dynamic(() => import("./world/PetWorld").then((mod) => mod.PetWorld), {
+  ssr: false,
+  loading: () => <div aria-busy="true" aria-label="Loading habitat"><Skeleton height={220} /></div>,
+});
 
 /** Placeholder cards shown until the live clock is available on the client. */
 function LoadingGrid() {

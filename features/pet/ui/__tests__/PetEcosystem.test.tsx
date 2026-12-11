@@ -160,7 +160,7 @@ describe("PetEcosystem", () => {
     expect(screen.getByText(/complete a habit to earn food/i)).toBeTruthy();
   });
 
-  it("adopts a companion from the adopt panel", () => {
+  it("adopts a companion from the adopt panel", async () => {
     // Given an empty ecosystem
     const adoptPet = vi.fn();
     const store = testStoreContext({ habits: [], pets: [], petFeedsUsedToday: 0, adoptPet });
@@ -168,7 +168,7 @@ describe("PetEcosystem", () => {
     // When the user opens the adopt flow, names a pet and adopts it
     renderEcosystem(store);
     fireEvent.click(screen.getByRole("button", { name: "Adopt a companion" }));
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Sunny" } });
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Sunny" } });
     fireEvent.click(screen.getByRole("button", { name: /Adopt Sunny/i }));
 
     // Then the store adopts with the chosen name and default temperament
@@ -212,7 +212,7 @@ describe("PetEcosystem", () => {
     expect(screen.queryByText(/Adopt a companion/i)).toBeNull();
   });
 
-  it("invites a first adoption when no companion is alive, and opens the adopt flow", () => {
+  it("invites a first adoption when no companion is alive, and opens the adopt flow", async () => {
     // Given an ecosystem with no living pets
     const store = testStoreContext({ habits: [], pets: [], petFeedsUsedToday: 0 });
     renderEcosystem(store);
@@ -222,7 +222,7 @@ describe("PetEcosystem", () => {
     fireEvent.click(screen.getByRole("button", { name: "Adopt a companion" }));
 
     // Then the focused adopt flow replaces the empty state and takes focus
-    const heading = screen.getByRole("heading", { name: "Adopt a companion" });
+    const heading = await screen.findByRole("heading", { name: "Adopt a companion" });
     expect(document.activeElement).toBe(heading);
     expect(screen.queryByRole("heading", { name: "Adopt your first companion" })).toBeNull();
 
@@ -231,12 +231,12 @@ describe("PetEcosystem", () => {
     expect(screen.getByRole("heading", { name: "Adopt your first companion" })).toBeTruthy();
   });
 
-  it("closes the adopt flow once the new companion arrives", () => {
+  it("closes the adopt flow once the new companion arrives", async () => {
     // Given one living pet and the adopt flow open from the page header
     const store = testStoreContext({ habits: [], pets: [makePet()], petFeedsUsedToday: 0 });
     const { rerender } = renderEcosystem(store);
     fireEvent.click(screen.getByRole("button", { name: "Adopt a companion" }));
-    expect(screen.getByRole("heading", { name: "Adopt a companion" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Adopt a companion" })).toBeTruthy();
 
     // When the adoption lands in the store
     rerender(
@@ -298,7 +298,7 @@ describe("PetEcosystem world", () => {
     }
   });
 
-  it("shows living pets roaming a world and flies to a chosen theme", () => {
+  it("shows living pets roaming a world and flies to a chosen theme", async () => {
     // Given one living pet
     const store = testStoreContext({ pets: [makePet()] });
     render(
@@ -308,7 +308,7 @@ describe("PetEcosystem world", () => {
     );
 
     // Then the pet appears in the default meadow world
-    expect(screen.getByRole("heading", { name: "Meadow World" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Meadow World" })).toBeTruthy();
     expect(screen.getAllByTestId("world-pet")).toHaveLength(1);
     expect(screen.getByRole("img", { name: "Meadow World landscape" }).parentElement?.hasAttribute("data-motion-fallback")).toBe(true);
 
@@ -321,7 +321,7 @@ describe("PetEcosystem world", () => {
     expect(screen.queryByRole("heading", { name: "Metal World" })).toBeNull();
   });
 
-  it("shows each pet's personality, ambition and needs alongside a living world", () => {
+  it("shows each pet's personality, ambition and needs alongside a living world", async () => {
     // Given one living pet
     const store = testStoreContext({ pets: [makePet()] });
     render(
@@ -331,7 +331,7 @@ describe("PetEcosystem world", () => {
     );
 
     // Then its Sims-style status card lists traits, an ambition and 8 need meters
-    const card = screen.getByRole("article", { name: /status$/ });
+    const card = await screen.findByRole("article", { name: /status$/ });
     expect(within(card).getByRole("list", { name: "Traits" }).children.length).toBe(3);
     expect(within(card).getByText(/^Ambition:/)).toBeTruthy();
     expect(card.querySelectorAll("meter")).toHaveLength(8);
