@@ -82,6 +82,8 @@ describe("agents:validate", () => {
     "tools:\n  - 'edit' # file access\n",
     "tools: # file access\n  - edit\n",
     "tools: 'edit' # file access\n",
+    "tools: [read,\n  edit]\n",
+    "tools:\n- edit\n",
   ])(
     "flags write tools with YAML comments",
     (tools) => {

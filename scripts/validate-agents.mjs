@@ -68,14 +68,15 @@ export function parseFrontmatter(text) {
         blockKey = key;
       } else {
         data[key] = key === "tools" ? raw : raw.replace(/^["']|["']$/g, "");
-        blockKey = raw === "" ? key : null;
+        blockKey = raw === "" || (key === "tools" && raw.startsWith("[") && !raw.endsWith("]")) ? key : null;
       }
-    } else if (blockKey && /^\s+/.test(line)) {
-      const item = /^\s+-\s*(.*)$/.exec(line);
+    } else if (blockKey && (/^\s+/.test(line) || (blockKey === "tools" && /^-\s+/.test(line)))) {
+      const item = /^\s*-\s+(.*)$/.exec(line);
       if (item && (data[blockKey] === "" || Array.isArray(data[blockKey]))) {
         data[blockKey] = [...(Array.isArray(data[blockKey]) ? data[blockKey] : []), item[1]];
       } else if (!Array.isArray(data[blockKey])) {
-        data[blockKey] = `${data[blockKey]} ${line.trim()}`.trim();
+        data[blockKey] = `${data[blockKey]} ${stripYamlComment(line.trim())}`.trim();
+        if (blockKey === "tools" && data[blockKey].startsWith("[") && data[blockKey].endsWith("]")) blockKey = null;
       }
     }
   }
