@@ -103,6 +103,12 @@ The preview ecosystem authenticates as a SEPARATE Azure AD app —
 `pr-preview-atomicly` — provisioned in the Phase 0 bootstrap. Permissions:
 
 - `Contributor` at subscription scope.
+- `Role Based Access Control Administrator` on the shared preview ACR only,
+  ABAC-conditioned so it can create/delete **AcrPull** assignments and
+  nothing else (`infra/README.md` step 1d). Without it every deploy fails
+  with `roleAssignments/write` denied on the ACR. The reaper uses the same
+  grant to delete orphaned AcrPull assignments left after a preview RG is
+  deleted.
 - Subject to the two Azure Policy assignments at subscription scope:
   - `atomicly-deny-non-preview-rg` — Deny RG create outside the prefix
     + tag contract. `notScopes` excludes the dev RG and the shared

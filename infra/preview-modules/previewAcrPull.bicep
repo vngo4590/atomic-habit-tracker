@@ -40,5 +40,8 @@ resource acrPullAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' 
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', acrPullRoleId)
     principalId: principalId
     principalType: 'ServicePrincipal'
+    // Marker the hourly reaper filters on, so it only ever deletes AcrPull
+    // grants created by preview deploys (never other pull grants).
+    description: 'atomicly-pr-preview'
   }
 }

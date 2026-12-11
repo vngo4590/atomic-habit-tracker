@@ -19,6 +19,9 @@
 #   • Create the `pr-preview-atomicly` Azure AD app + service principal.
 #   • Add the two federated credential subjects.
 #   • Grant the principal `Contributor` at subscription scope.
+#   • Grant the principal AcrPull-only (ABAC-conditioned) "Role Based Access
+#     Control Administrator" on the shared ACR (README step 1d) — required
+#     for every preview deploy's AcrPull grant.
 #   • Assign the two Azure Policy definitions from infra/policies/.
 #   • Set the `AZURE_PREVIEW_CLIENT_ID` GitHub Actions secret.
 #
