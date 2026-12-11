@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, within, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, within, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StoreContextProvider } from "@/components/StoreProvider";
@@ -7,6 +7,8 @@ import { todayKey } from "@/lib/helpers";
 import type { Pet } from "@/lib/types";
 
 import { PetEcosystem } from "../PetEcosystem";
+import { generateWorld } from "../..";
+import { useEcosystem } from "../world/useEcosystem";
 
 /**
  * Component tests for the Pet Ecosystem UI. These verify the user-visible
@@ -273,6 +275,28 @@ describe("PetEcosystem", () => {
 
 describe("PetEcosystem world", () => {
   afterEach(cleanup);
+
+  it("pauses and resumes the simulation with the reduced-motion preference", () => {
+    vi.useFakeTimers();
+    try {
+      const world = generateWorld(1, "meadow");
+      const { result, rerender, unmount } = renderHook(
+        ({ reduceMotion }) => useEcosystem(world, [], reduceMotion),
+        { initialProps: { reduceMotion: true } },
+      );
+      act(() => vi.advanceTimersByTime(1000));
+      expect(result.current.time).toBe(0);
+      rerender({ reduceMotion: false });
+      act(() => vi.advanceTimersByTime(1000));
+      expect(result.current.time).toBe(1);
+      rerender({ reduceMotion: true });
+      act(() => vi.advanceTimersByTime(1000));
+      expect(result.current.time).toBe(1);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it("shows living pets roaming a world and flies to a chosen theme", () => {
     // Given one living pet

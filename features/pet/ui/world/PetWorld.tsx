@@ -43,7 +43,7 @@ export function PetWorld({ pets }: { pets: readonly PetView[] }) {
   const reduceMotion = useReducedMotion();
   const [place, setPlace] = useState<{ seed: number; theme: WorldThemeId }>({ seed: 1, theme: "meadow" });
   const world = useMemo(() => generateWorld(place.seed, place.theme), [place]);
-  const eco = useEcosystem(world, pets);
+  const eco = useEcosystem(world, pets, reduceMotion);
   const petsById = useMemo(() => new Map(pets.map((p) => [p.id, p])), [pets]);
 
   /** Fly to a new world: a specific theme, or a random different one. */

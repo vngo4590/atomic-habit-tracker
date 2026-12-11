@@ -11,7 +11,7 @@ const TICK_MS = 250;
  * Runs the client-side pet ecosystem for one world. The simulation restarts
  * whenever the party flies to a new world or the set of living pets changes.
  */
-export function useEcosystem(world: World, pets: readonly PetView[]): EcosystemState {
+export function useEcosystem(world: World, pets: readonly PetView[], reduceMotion: boolean | null): EcosystemState {
   const petKey = pets.map((p) => p.id).join(",");
   const initial = useMemo(
     () => createEcosystem(world, pets.map((p) => ({ id: p.id, name: p.name, seed: p.genome.seed }))),
@@ -28,10 +28,11 @@ export function useEcosystem(world: World, pets: readonly PetView[]): EcosystemS
   }
 
   useEffect(() => {
+    if (reduceMotion) return;
     const rng = mulberry32(world.seed ^ 0x5eed);
     const id = window.setInterval(() => setState((s) => stepEcosystem(s, TICK_MS / 1000, rng)), TICK_MS);
     return () => window.clearInterval(id);
-  }, [initial, world.seed]);
+  }, [initial, world.seed, reduceMotion]);
 
   return state;
 }
