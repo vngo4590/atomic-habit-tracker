@@ -567,7 +567,9 @@ jobs:
   playwright:
     needs: [preflight, deploy, wait-healthy]
     if: needs.preflight.outputs.should_run == 'true'
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, where `playwright install`
+    # fails ("Playwright does not support chromium on ubuntu26.04-x64").
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     outputs:
       pass: ${{ steps.run.outputs.pass }}
