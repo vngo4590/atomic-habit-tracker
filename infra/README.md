@@ -358,6 +358,29 @@ echo "APP_ID=$APP_ID"
 echo "SP_OBJ_ID=$SP_OBJ_ID"
 ```
 
+**Step 1d — Let the preview principal grant AcrPull on the shared ACR**
+(run as Owner AFTER `pr-preview-bootstrap.yml` has created the ACR).
+Every preview deploy (`infra/preview-modules/previewAcrPull.bicep`) grants
+`AcrPull` on the shared ACR to its own managed identity, and the reaper
+deletes those assignments once the identity is gone. `Contributor` cannot
+write role assignments, so without this step every deploy fails with
+`AuthorizationFailed ... roleAssignments/write`. The ABAC condition limits
+the grant to creating/deleting `AcrPull` only, on this one registry.
+
+```bash
+ACR_ID=$(az acr show --name cratomiclypreview<suffix> \
+  --resource-group rg-atomicly-preview-shared --query id -o tsv)
+ACRPULL=7f951dda-4ed3-4680-a7ca-43fe172d538d
+az role assignment create \
+  --assignee-object-id "$SP_OBJ_ID" \
+  --assignee-principal-type ServicePrincipal \
+  --role "Role Based Access Control Administrator" \
+  --scope "$ACR_ID" \
+  --condition-version 2.0 \
+  --condition "((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ACRPULL})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ACRPULL}))" \
+  --description "pr-preview: may only assign/remove AcrPull on the shared preview ACR"
+```
+
 **Step 2 — Assign the two preview-scoped Azure Policy definitions** from
 `infra/policies/`. The dev RG MUST be excluded via `--not-scopes` so the
 `deny-non-preview-rg` policy doesn't break the master pipeline.

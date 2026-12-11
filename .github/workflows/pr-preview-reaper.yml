@@ -207,6 +207,7 @@ jobs:
           ACR_NAME='${{ vars.PREVIEW_ACR_NAME }}'
           ACR_TAG_AGE=$((24 * 3600))
           ACR_DELETED=0
+          ACR_RA_DELETED=0
           if [ -n "$ACR_NAME" ]; then
             # Collect the set of (pr, sha7) pairs that are still live so we
             # never delete a tag a current preview needs.
@@ -254,6 +255,35 @@ jobs:
                 fi
               done
             done
+
+            # Orphaned AcrPull assignments: every preview deploy grants AcrPull
+            # on the shared ACR to its own managed identity. Deleting the
+            # preview RG deletes the identity but NOT the role assignment
+            # (it lives on the ACR in the shared RG), so stale assignments
+            # pile up toward the subscription's role-assignment limit. Remove
+            # any AcrPull assignment whose principal is not a live identity
+            # in an `rg-atomicly-pr-*` RG. The pr-preview principal's
+            # ABAC-conditioned RBAC Administrator role only permits
+            # deleting AcrPull assignments, so nothing else can be touched.
+            ACR_ID=$(az acr show --name "$ACR_NAME" --query id -o tsv)
+            LIVE_PRINCIPALS=$(az identity list \
+              --query "[?starts_with(resourceGroup, 'rg-atomicly-pr-')].principalId" \
+              -o tsv | sort -u || true)
+            ORPHANS=$(az role assignment list --scope "$ACR_ID" --role AcrPull \
+              --query "[?scope=='$ACR_ID'].{id:id,p:principalId}" -o tsv || true)
+            while IFS=$'\t' read -r RA_ID RA_PRINCIPAL; do
+              [ -z "$RA_ID" ] && continue
+              if echo "$LIVE_PRINCIPALS" | grep -qx "$RA_PRINCIPAL"; then
+                continue
+              fi
+              if [ "$DRY_RUN" = "true" ]; then
+                echo "[dry-run] would delete orphaned AcrPull assignment for $RA_PRINCIPAL"
+              else
+                echo "Deleting orphaned AcrPull assignment for $RA_PRINCIPAL"
+                az role assignment delete --ids "$RA_ID" || true
+                ACR_RA_DELETED=$((ACR_RA_DELETED + 1))
+              fi
+            done <<< "$ORPHANS"
           fi
           # ------------------------------------------------------------------
 
@@ -269,6 +299,7 @@ jobs:
             echo "| Quarantined | $QUARANTINED |"
             echo "| KV purges | $KV_PURGED |"
             echo "| ACR tags deleted | $ACR_DELETED |"
+            echo "| Orphaned AcrPull assignments deleted | $ACR_RA_DELETED |"
           } >> "$GITHUB_STEP_SUMMARY"
 
           # Quarantined items signal tag drift — operator attention required.
