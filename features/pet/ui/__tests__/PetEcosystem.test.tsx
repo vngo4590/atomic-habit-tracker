@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, within, render, renderHook, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, within, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StoreContextProvider } from "@/components/StoreProvider";
@@ -7,7 +7,7 @@ import { todayKey } from "@/lib/helpers";
 import type { Pet } from "@/lib/types";
 
 import { PetEcosystem } from "../PetEcosystem";
-import { generateWorld } from "../..";
+import { WORLD_HEIGHT, WORLD_WIDTH, generateWorld, groundYAt } from "../..";
 import { useEcosystem } from "../world/useEcosystem";
 
 /**
@@ -319,6 +319,24 @@ describe("PetEcosystem world", () => {
     // And "Fly" goes somewhere other than the current world
     fireEvent.click(screen.getByRole("button", { name: /^fly$/i }));
     expect(screen.queryByRole("heading", { name: "Metal World" })).toBeNull();
+  });
+
+  it("keeps a walking pet's feet on the terrain between destinations", async () => {
+    // Given one living pet in the default meadow world
+    const store = testStoreContext({ pets: [makePet()] });
+    renderEcosystem(store);
+    const pet = await screen.findByTestId("world-pet");
+    const startX = pet.style.getPropertyValue("--x");
+    const world = generateWorld(1, "meadow");
+
+    // When the simulation ticks and the pet walks mid-route
+    await waitFor(() => expect(pet.style.getPropertyValue("--x")).not.toBe(startX), { timeout: 3000 });
+
+    // Then its vertical anchor is the ground height under its current x, not a
+    // straight line between waypoints that would float over or cut through hills
+    const x = (parseFloat(pet.style.getPropertyValue("--x")) / 100) * WORLD_WIDTH;
+    const y = (parseFloat(pet.style.getPropertyValue("--y")) / 100) * WORLD_HEIGHT;
+    expect(y).toBeCloseTo(groundYAt(world, x), 3);
   });
 
   it("shows each pet's personality, ambition and needs alongside a living world", async () => {

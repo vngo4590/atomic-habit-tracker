@@ -6,10 +6,8 @@ import {
   WORLD_WIDTH,
   generateWorld,
   getWorldTheme,
-  groundYAt,
   mulberry32,
   nextRandomTheme,
-  wanderPath,
 } from "../..";
 
 /**
@@ -40,20 +38,6 @@ describe("generateWorld", () => {
 
   it("falls back to the meadow for an unknown theme id", () => {
     expect(getWorldTheme("lava").id).toBe("meadow");
-  });
-});
-
-describe("wanderPath", () => {
-  it("keeps pets on the ground and loops back to the start", () => {
-    const world = generateWorld(3, "fantasy");
-    const path = wanderPath(world, 12345);
-    expect(path.x[0]).toBe(path.x[path.x.length - 1]);
-    path.x.forEach((x, i) => expect(path.y[i]).toBe(Math.round(groundYAt(world, x))));
-  });
-
-  it("gives different pets different routes", () => {
-    const world = generateWorld(3, "ocean");
-    expect(wanderPath(world, 1).x).not.toEqual(wanderPath(world, 2).x);
   });
 });
 

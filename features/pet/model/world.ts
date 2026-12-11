@@ -308,19 +308,6 @@ export function generateWorld(seed: number, themeId: WorldThemeId): World {
   };
 }
 
-/**
- * A pet's wandering route: a loop of ground points it strolls between. Seeded
- * by both the pet and the world so each pet has its own path in each world,
- * and the loop returns to its start so the animation repeats seamlessly.
- */
-export function wanderPath(world: World, petSeed: number, stops = 4): { x: number[]; y: number[] } {
-  const rng = mulberry32(deriveSeed(petSeed, `wander:${world.theme.id}:${world.seed}`));
-  const margin = 60;
-  const xs = Array.from({ length: stops }, () => randInt(rng, margin, WORLD_WIDTH - margin));
-  xs.push(xs[0]);
-  return { x: xs, y: xs.map((x) => Math.round(groundYAt(world, x))) };
-}
-
 /** Pick a different theme than the current one (for "fly somewhere new"). */
 export function nextRandomTheme(current: WorldThemeId, rng: () => number): WorldThemeId {
   const others = WORLD_THEMES.filter((t) => t.id !== current);
