@@ -286,6 +286,7 @@ describe("PetEcosystem world", () => {
     // Then the pet appears in the default meadow world
     expect(screen.getByRole("heading", { name: "Meadow World" })).toBeTruthy();
     expect(screen.getAllByTestId("world-pet")).toHaveLength(1);
+    expect(screen.getByRole("img", { name: "Meadow World landscape" }).parentElement?.hasAttribute("data-motion-fallback")).toBe(true);
 
     // When the user flies to the Metal world, the scene switches
     fireEvent.click(screen.getByRole("button", { name: "Metal" }));
