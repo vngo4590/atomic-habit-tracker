@@ -76,6 +76,18 @@ describe("ecosystem", () => {
     expect(next.agents[0].x).toBe(expected);
   });
 
+  it.each([
+    { friendX: 160, hugs: true },
+    { friendX: 161, hugs: false },
+  ])("only rewards hugs while the friend is nearby", ({ friendX, hugs }) => {
+    const eco = createEcosystem(world, pets);
+    Object.assign(eco.agents[0], { x: 100, action: "hug", targetId: "b", busy: 0.1 });
+    Object.assign(eco.agents[1], { x: friendX, busy: 10 });
+    const next = stepEcosystem(eco, 0.25, () => 0.5);
+    expect(next.agents[0].affinity.b ?? 0).toBe(hugs ? 8 : 0);
+    expect(next.log.some((entry) => entry.includes("hugged"))).toBe(hugs);
+  });
+
   it("lets pets act on their needs, talk and form relationships over time", () => {
     const eco = run(createEcosystem(world, pets), 180);
     expect(eco.log.length).toBeGreaterThan(0);

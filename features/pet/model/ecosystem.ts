@@ -74,6 +74,7 @@ const CRITTER_SPEED = 55;
 const MAX_CRITTERS = 4;
 const SPEECH_SECONDS = 3;
 const MAX_LOG = 6;
+const SOCIAL_REACH = 60;
 
 export interface Agent {
   id: string;
@@ -199,7 +200,7 @@ function finishAction(agent: Agent, state: EcosystemState, rng: () => number) {
     say(agent, soloLine("sleep", rng));
   } else if (agent.action === "hug") {
     const friend = state.agents.find((a) => a.id === agent.targetId);
-    if (friend) {
+    if (friend && Math.abs(friend.x - agent.x) <= SOCIAL_REACH) {
       friend.needs.love = clamp(friend.needs.love + 40);
       bond(agent, friend, 8);
       say(agent, "*hug*");
