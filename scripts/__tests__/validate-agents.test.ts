@@ -9,8 +9,8 @@ import { validate, validateEvals } from "../validate-agents.mjs";
 const repoRoot = resolve(__dirname, "..", "..");
 
 /** Build a throwaway repo tree from a `{ path: content }` map. */
-function fixture(files: Record<string, string>) {
-  const root = mkdtempSync(join(tmpdir(), "agents-validate-"));
+function fixture(files: Record<string, string>, prefix = "agents-validate-") {
+  const root = mkdtempSync(join(tmpdir(), prefix));
   for (const [path, content] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), content);
@@ -43,7 +43,28 @@ describe("agents:validate", () => {
     const problems = validate(root, { budgets: {} }).join("\n");
     expect(problems).toContain("atomic-habit-a/SKILL.md: missing YAML frontmatter");
     expect(problems).toContain('name "atomic-habit-other" does not match folder');
-    expect(problems).toContain("missing `description`");
+    expect(problems).toContain("`description` must be a non-empty string");
+  });
+
+  it.each(["[]", "true", "'   '"])("rejects skill and agent description %s", (description) => {
+    const root = fixture({
+      ".agents/skills/atomic-habit-a/SKILL.md": `---\nname: atomic-habit-a\ndescription: ${description}\n---\n`,
+      ".github/agents/atomic-reviewer.agent.md": `---\nname: atomic-reviewer\ndescription: ${description}\n---\n`,
+    });
+    expect(validate(root, { budgets: {} })).toEqual([
+      ".agents/skills/atomic-habit-a/SKILL.md: frontmatter `description` must be a non-empty string",
+      ".github/agents/atomic-reviewer.agent.md: frontmatter `description` must be a non-empty string",
+    ]);
+  });
+
+  it("still checks references when the checkout path contains 'openspec'", () => {
+    const root = fixture(
+      { ".agents/skills/atomic-habit-a/SKILL.md": skill("atomic-habit-a", "Use atomic-ghost-agent.") },
+      "openspec-revamp-",
+    );
+    expect(validate(root, { budgets: {} })).toEqual([
+      '.agents/skills/atomic-habit-a/SKILL.md: references unknown skill/agent "atomic-ghost-agent"',
+    ]);
   });
 
   it("flags dangling references but allows external plugin names", () => {
