@@ -266,11 +266,16 @@ jobs:
             # ABAC-conditioned RBAC Administrator role only permits
             # deleting AcrPull assignments, so nothing else can be touched.
             ACR_ID=$(az acr show --name "$ACR_NAME" --query id -o tsv)
+            # Order matters: list assignment candidates BEFORE the identity
+            # inventory, so a deploy that creates an identity + grant in
+            # between is seen as live rather than revoked. No `|| true` on
+            # either query: if an inventory fails, stop rather than treat
+            # every grant as orphaned.
+            ORPHANS=$(az role assignment list --scope "$ACR_ID" --role AcrPull \
+              --query "[?scope=='$ACR_ID'].{id:id,p:principalId}" -o tsv)
             LIVE_PRINCIPALS=$(az identity list \
               --query "[?starts_with(resourceGroup, 'rg-atomicly-pr-')].principalId" \
-              -o tsv | sort -u || true)
-            ORPHANS=$(az role assignment list --scope "$ACR_ID" --role AcrPull \
-              --query "[?scope=='$ACR_ID'].{id:id,p:principalId}" -o tsv || true)
+              -o tsv | sort -u)
             while IFS=$'\t' read -r RA_ID RA_PRINCIPAL; do
               [ -z "$RA_ID" ] && continue
               if echo "$LIVE_PRINCIPALS" | grep -qx "$RA_PRINCIPAL"; then
