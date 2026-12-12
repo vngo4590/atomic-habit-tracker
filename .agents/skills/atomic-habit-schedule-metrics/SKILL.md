@@ -21,7 +21,7 @@ All core habit metrics in `features/habits/model/metrics.ts` are **schedule-awar
 |---|---|
 | `streak(habit)` | Walks backward from today. Done days count. Unscheduled missed days are **skipped** (they do not break the streak). Scheduled missed days **do** break it. The old "anchor to yesterday" behaviour is preserved for daily habits. |
 | `longestStreak(habit)` | Compares consecutive done dates. If the gap between them contains **only** unscheduled days, the streak continues across the gap. Any scheduled missed day in the gap resets the count. |
-| `completionRate(habit, days)` | Denominator is the number of **scheduled days** in the window, not total calendar days. Bonus completions on unscheduled days can push the rate above `1.0`. Free-text schedules fall back to calendar-day counting. |
+| `completionRate(habit, days)` | Denominator is the number of **scheduled days** in the window, not total calendar days. Days before `habit.createdAt` are excluded (via `isDueOn`). Bonus completions on unscheduled days can push the rate above `1.0`. Free-text schedules fall back to calendar-day counting. |
 
 ## 3. Insights / analytics (`app/(root)/analytics/page.tsx` → `AnalyticsView`)
 
@@ -33,7 +33,8 @@ The route is a thin shell; the chart math lives in `features/habits/ui/insights/
 ## 4. Consequences for UI / code changes
 
 - Any code that calls `streak()`, `longestStreak()`, or `completionRate()` automatically respects schedules.
-- If you add a new metric, use `isScheduledForDate()` from `@/features/habits` to stay consistent.
+- If you add a new metric, use `isDueOn(habit, dateKey)` from `@/features/habits` (scheduled that day AND on/after `createdAt.slice(0, 10)`) so a new habit is never penalised for days before it existed. The analytics series, the Today 14-day strip and the weekly review all use it.
+- Test fixtures with past history must set an old `createdAt` (e.g. `"2000-01-01"`), not `todayKey()`.
 - Tests for metrics should include both `"Daily"` habits (backward-compatible) and custom-schedule habits (gap-skipping, bonus days, etc.). See `atomic-habit-test-edge-cases` § Date and time.
 
 ## See Also

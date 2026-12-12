@@ -33,7 +33,7 @@ function habit(patch: Partial<Habit> & { id: string }): Habit {
     contractPartners: [],
     history: {},
     notes: [],
-    createdAt: "2030-01-01",
+    createdAt: "2000-01-01",
     ...patch,
   };
 }

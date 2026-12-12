@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { dateAdd, todayKey } from "@/lib/helpers";
-import { completionRate, longestStreak, streak } from "../metrics";
+import { completionRate, isDueOn, longestStreak, streak } from "../metrics";
 import type { Habit } from "@/lib/types";
 
 import { makeStoreTestHabit as makeHabit } from "@/lib/store/__tests__/store-test-helpers";
@@ -104,3 +104,21 @@ describe("streak calculations", () => {
   });
 });
 
+describe("days before a habit was created", () => {
+  it("are not due, so they never count as missed", () => {
+    // Given: a daily habit created today
+    const today = todayKey();
+    const habit = { ...makeHabit({}), createdAt: `${today}T09:00:00.000Z` };
+    // Then: yesterday was not due, today is
+    expect(isDueOn(habit, dateAdd(today, -1))).toBe(false);
+    expect(isDueOn(habit, today)).toBe(true);
+  });
+
+  it("leave a brand-new habit checked in today at 100%, not 1 of 30", () => {
+    // Given: a daily habit created today and already done today
+    const today = todayKey();
+    const habit = { ...makeHabit({ [today]: true }), createdAt: today };
+    // Then: the 30-day rate only counts today as due
+    expect(completionRate(habit, 30)).toBe(1);
+  });
+});

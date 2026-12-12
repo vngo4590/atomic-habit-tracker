@@ -94,10 +94,23 @@ export function longestStreak(habit: Habit) {
 }
 
 /**
+ * Whether a habit was due on `dateKey`: its schedule includes that day AND the
+ * habit already existed. Days before the habit was created are never counted
+ * as missed, so a brand-new habit is not shown as "at risk" or "needs
+ * attention" for days the user could not have done it.
+ */
+export function isDueOn(habit: Pick<Habit, "schedule" | "createdAt">, dateKey: string) {
+  const createdKey = habit.createdAt?.slice(0, 10);
+  if (createdKey && dateKey < createdKey) return false;
+  return isScheduledForDate(dateKey, habit.schedule);
+}
+
+/**
  * Adherence rate over the last N days. For habits with a structured schedule
  * (e.g. Mon, Wed) the denominator is the number of scheduled days in the
- * window, not the total number of calendar days. Bonus completions on
- * unscheduled days can push the result above 1.0.
+ * window, not the total number of calendar days. Days before the habit was
+ * created are left out of the denominator. Bonus completions on unscheduled
+ * days can push the result above 1.0.
  */
 export function completionRate(habit: Habit, days = 30) {
   let done = 0;
@@ -108,7 +121,7 @@ export function completionRate(habit: Habit, days = 30) {
     if (isDone(habit.history[date])) {
       done++;
     }
-    if (isScheduledForDate(date, habit.schedule)) {
+    if (isDueOn(habit, date)) {
       scheduled++;
     }
   }

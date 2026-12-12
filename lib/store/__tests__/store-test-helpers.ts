@@ -17,7 +17,7 @@
 import { vi } from "vitest";
 
 import type { Habit } from "@/lib/types";
-import { todayKey } from "@/lib/helpers";
+
 
 /** Build a Habit fixture with a supplied history map. */
 export function makeStoreTestHabit(history: Habit["history"]): Habit {
@@ -42,7 +42,7 @@ export function makeStoreTestHabit(history: Habit["history"]): Habit {
     contractPartners: [],
     history,
     notes: [],
-    createdAt: todayKey(),
+    createdAt: "2000-01-01", // long before any test history, so every window day is due
   };
 }
 

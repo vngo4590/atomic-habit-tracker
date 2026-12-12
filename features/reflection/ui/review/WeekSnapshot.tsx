@@ -7,7 +7,7 @@ import { fmt } from "@/lib/helpers";
 import type { Habit } from "@/lib/types";
 
 import styles from "./WeekSnapshot.module.css";
-import { isDone as isDayDone } from "@/features/habits";
+import { isDone as isDayDone, isDueOn } from "@/features/habits";
 
 interface WeekSnapshotProps {
   /** The seven date keys being reviewed, oldest first. */
@@ -16,10 +16,16 @@ interface WeekSnapshotProps {
   completionRate: (habit: Habit, days?: number) => number;
 }
 
-/** Percent of habits checked in on `day` (0 when there are no habits). */
+/** Habits that were due on `day` (scheduled that day and already created). */
+function dueOn(habits: Habit[], day: string) {
+  return habits.filter((habit) => isDueOn(habit, day));
+}
+
+/** Percent of the habits due on `day` that were checked in (0 when none were due). */
 function dayPercent(habits: Habit[], day: string) {
-  if (!habits.length) return 0;
-  return Math.round((habits.filter((habit) => isDayDone(habit.history[day])).length / habits.length) * 100);
+  const due = dueOn(habits, day);
+  if (!due.length) return 0;
+  return Math.round((due.filter((habit) => isDayDone(habit.history[day])).length / due.length) * 100);
 }
 
 /**
@@ -29,8 +35,13 @@ function dayPercent(habits: Habit[], day: string) {
  */
 export function WeekSnapshot({ days, habits, completionRate }: WeekSnapshotProps) {
   const headingId = useId();
-  const possible = days.length * habits.length;
-  const done = days.reduce((sum, day) => sum + habits.filter((habit) => isDayDone(habit.history[day])).length, 0);
+  // Only habit-days that were actually due count toward the weekly total, so
+  // rest days and days before a habit existed never read as misses.
+  const possible = days.reduce((sum, day) => sum + dueOn(habits, day).length, 0);
+  const done = days.reduce(
+    (sum, day) => sum + dueOn(habits, day).filter((habit) => isDayDone(habit.history[day])).length,
+    0,
+  );
   const pct = possible ? Math.round((done / possible) * 100) : 0;
   const wins = habits.filter((habit) => completionRate(habit, 7) >= 0.85);
   const slips = habits.filter((habit) => completionRate(habit, 7) < 0.5);

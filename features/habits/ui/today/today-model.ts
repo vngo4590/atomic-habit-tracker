@@ -10,7 +10,7 @@ import { dateAdd } from "@/lib/helpers";
 import type { Habit } from "@/lib/types";
 
 import { isScheduledForDate, nextScheduledDateKey } from "../../model/schedule";
-import { isDone as isDayDone } from "../../model/metrics";
+import { isDone as isDayDone, isDueOn } from "../../model/metrics";
 
 /** One entry in the focus list: a lone habit, or the visible top of a chain. */
 export type TodayItem =
@@ -58,7 +58,8 @@ export function recentDays(habits: Habit[], today: string, days = 14): DayTally[
   const out: DayTally[] = [];
   for (let i = days - 1; i >= 0; i--) {
     const key = dateAdd(today, -i);
-    const scheduled = habits.filter((habit) => isScheduledForDate(key, habit.schedule));
+    // Habits created after `key` were not due yet, so they are left out.
+    const scheduled = habits.filter((habit) => isDueOn(habit, key));
     out.push({ key, done: scheduled.filter((habit) => isDayDone(habit.history[key])).length, total: scheduled.length });
   }
   return out;

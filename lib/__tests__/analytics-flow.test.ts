@@ -52,7 +52,7 @@ function habitWith(history: Habit["history"]): Habit {
     contractPartners: [],
     history,
     notes: [],
-    createdAt: todayKey(),
+    createdAt: "2000-01-01", // long before any test history, so every window day is due
   };
 }
 

@@ -1,8 +1,7 @@
 import { dateAdd, fmt } from "@/lib/helpers";
 import type { Habit } from "@/lib/types";
 
-import { isScheduledForDate } from "../../model/schedule";
-import { isDone as isDayDone } from "../../model/metrics";
+import { isDone as isDayDone, isDueOn } from "../../model/metrics";
 
 /** Date ranges offered by the analytics range control (days). */
 export const RANGES = [14, 30, 90] as const;
@@ -42,7 +41,7 @@ export function rangeKeys(today: string, days: number): string[] {
  */
 export function dailyCompletion(habits: Habit[], keys: string[]): DayPoint[] {
   return keys.map((key) => {
-    const scheduled = habits.filter((habit) => isScheduledForDate(key, habit.schedule));
+    const scheduled = habits.filter((habit) => isDueOn(habit, key));
     const done = scheduled.filter((habit) => isDayDone(habit.history[key])).length;
     return {
       key,
@@ -61,7 +60,7 @@ export function weekdayRates(habits: Habit[], keys: string[]): WeekdayRate[] {
     const weekday = new Date(`${key}T00:00:00`).getDay();
     const bucket = totals.get(weekday) ?? { total: 0, done: 0 };
     for (const habit of habits) {
-      if (!isScheduledForDate(key, habit.schedule)) continue;
+      if (!isDueOn(habit, key)) continue;
       bucket.total += 1;
       if (isDayDone(habit.history[key])) bucket.done += 1;
     }
