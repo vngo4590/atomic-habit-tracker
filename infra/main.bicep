@@ -31,9 +31,6 @@ param location string = 'australiaeast'
 @description('Short project identifier used in resource names.')
 param projectName string = 'atomicly'
 
-@description('Globally-unique suffix (e.g. 8-char hex) to avoid naming collisions.')
-param uniqueSuffix string
-
 @description('PostgreSQL flexible-server admin username.')
 param postgresAdminUsername string = 'psqladmin'
 
@@ -61,11 +58,12 @@ param frontDoorSku string = 'Standard_AzureFrontDoor'
 // ---------------------------------------------------------------------------
 // Local naming helpers
 // ---------------------------------------------------------------------------
-var rgName = 'rg-${projectName}-${environment}-aue-${uniqueSuffix}'
-var baseName = '${projectName}${environment}${uniqueSuffix}'
+var rgName = 'rg-${projectName}-${environment}-aue'
+// Alphanumeric-only stem for resources that reject hyphens (ACR, WAF policy).
+var baseName = '${projectName}${environment}aue'
 var appServiceName = 'app-${projectName}-${environment}-aue'
 var appServiceId = resourceId(subscription().subscriptionId, rg.name, 'Microsoft.Web/sites', appServiceName)
-var frontDoorEndpointName = '${projectName}-${environment}-${uniqueSuffix}'
+var frontDoorEndpointName = '${projectName}-${environment}-aue'
 // NOTE: Front Door Standard auto-generates a unique hash suffix for the endpoint
 // hostname (e.g. atomicly-dev-XXXX-fab7fhdwbsehg7af.z01.azurefd.net).  This
 // hash is NOT available at Bicep deployment time, so we cannot construct the
@@ -94,7 +92,6 @@ module monitoring 'modules/monitoring.bicep' = {
   params: {
     location: location
     environment: environment
-    uniqueSuffix: uniqueSuffix
     appServiceId: appServiceId
   }
 }
@@ -119,7 +116,7 @@ module postgres 'modules/postgres.bicep' = {
   scope: rg
   params: {
     location: location
-    serverName: 'psql-${projectName}-${environment}-aue-${uniqueSuffix}'
+    serverName: 'psql-${projectName}-${environment}-aue'
     adminUsername: postgresAdminUsername
     adminPassword: postgresAdminPassword
     databaseName: 'atomicly'
@@ -134,7 +131,7 @@ module keyvault 'modules/keyvault.bicep' = {
   scope: rg
   params: {
     location: location
-    vaultName: 'kv-${projectName}${environment}${uniqueSuffix}'
+    vaultName: 'kv-${projectName}-${environment}-aue'
     tenantId: subscription().tenantId
   }
 }
@@ -188,7 +185,7 @@ module frontDoor 'modules/frontDoor.bicep' = {
   name: 'frontDoor'
   scope: rg
   params: {
-    profileName: 'afd-${projectName}${environment}${uniqueSuffix}'
+    profileName: 'afd-${projectName}-${environment}-aue'
     endpointName: frontDoorEndpointName
     originHostName: appService.outputs.defaultHostName
     logAnalyticsWorkspaceId: monitoring.outputs.logAnalyticsWorkspaceId

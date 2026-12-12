@@ -6,9 +6,6 @@ param location string = resourceGroup().location
 @description('Environment name (dev, staging, prod).')
 param environment string
 
-@description('Globally unique suffix added to shared resource names.')
-param uniqueSuffix string
-
 @description('Resource ID of the App Service that emits application telemetry.')
 param appServiceId string
 
@@ -33,11 +30,11 @@ rejected at deploy time.
 @maxValue(730)
 param logRetentionInDays int = 30
 
-var logAnalyticsName = 'law-atomicly-${environment}-aue-${uniqueSuffix}'
-var appInsightsName = 'appi-atomicly-${environment}-aue-${uniqueSuffix}'
-var errorRateAlertName = 'alert-errors-atomicly-${environment}-aue-${uniqueSuffix}'
-var authFailureAlertName = 'alert-authfail-atomicly-${environment}-aue-${uniqueSuffix}'
-var uncaughtExceptionAlertName = 'alert-uncaught-atomicly-${environment}-aue-${uniqueSuffix}'
+var logAnalyticsName = 'law-atomicly-${environment}-aue'
+var appInsightsName = 'appi-atomicly-${environment}-aue'
+var errorRateAlertName = 'alert-errors-atomicly-${environment}-aue'
+var authFailureAlertName = 'alert-authfail-atomicly-${environment}-aue'
+var uncaughtExceptionAlertName = 'alert-uncaught-atomicly-${environment}-aue'
 var commonTags = {
   environment: environment
   project: 'atomicly'

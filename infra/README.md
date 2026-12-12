@@ -146,7 +146,6 @@ The repository includes `.github/workflows/ci-cd.yml` for fully automated deploy
    | `AZURE_CLIENT_ID` | From `setup-oidc.sh` output |
    | `AZURE_TENANT_ID` | From `setup-oidc.sh` output |
    | `AZURE_SUBSCRIPTION_ID` | From `setup-oidc.sh` output |
-   | `AZURE_UNIQUE_SUFFIX` | The 8-character hex suffix stored in `.azure-suffix` |
    | `POSTGRES_ADMIN_PASSWORD` | Contents of `.secrets/postgres-admin-password` |
    | `AUTH_SECRET` | Contents of `.secrets/auth-secret` |
 
@@ -168,7 +167,6 @@ The repository includes `.github/workflows/ci-cd.yml` for fully automated deploy
 | `environment` | `dev` | Environment name |
 | `location` | `australiaeast` | Azure region |
 | `projectName` | `atomicly` | Prefix for all resource names |
-| `uniqueSuffix` | *(required)* | 8-char hex to ensure global name uniqueness |
 | `postgresAdminPassword` | *(secure)* | PostgreSQL admin password |
 | `imageTag` | `dev-latest` | Docker image tag deployed to App Service |
 
@@ -194,7 +192,7 @@ Access logs:
 ```bash
 # App Service live logs
 az webapp log tail --name app-atomicly-dev-aue \
-  --resource-group rg-atomicly-dev-aue-<suffix>
+  --resource-group rg-atomicly-dev-aue
 
 # Front Door access logs (via Log Analytics)
 # Query in Azure Portal → Log Analytics → Logs
@@ -386,9 +384,9 @@ az role assignment create \
 `deny-non-preview-rg` policy doesn't break the master pipeline.
 
 ```bash
-# Replace <DEV_RG_ID> with the resourceId of the existing dev RG (e.g.
-# /subscriptions/.../resourceGroups/rg-atomicly-dev-aue-XXXXXX).
-DEV_RG_ID=$(az group show --name rg-atomicly-dev-aue-XXXXXX --query id -o tsv)
+# Build the dev RG id directly (no lookup) so this works even before the
+# dev RG exists. A not-scope may reference an RG that does not exist yet.
+DEV_RG_ID="/subscriptions/$SUBSCRIPTION_ID/resourceGroups/rg-atomicly-dev-aue"
 SHARED_RG_ID="/subscriptions/$SUBSCRIPTION_ID/resourceGroups/rg-atomicly-preview-shared"
 
 # Create the policy definitions.
@@ -421,6 +419,17 @@ az policy assignment create \
   --scope "/subscriptions/$SUBSCRIPTION_ID" \
   --params "{\"prPreviewPrincipalId\":{\"value\":\"$SP_OBJ_ID\"}}"
 ```
+
+> **Migrating from suffixed dev names:** if `atomicly-deny-non-preview-rg`
+> was assigned while the dev RG still had a random suffix, update the
+> assignment BEFORE the first deploy with the fixed name (via `ci-cd.yml` or
+> `deploy-local.sh`); otherwise creating `rg-atomicly-dev-aue` is denied.
+> Keep the shared preview RG exclusion:
+>
+> ```bash
+> az policy assignment update --name atomicly-deny-non-preview-rg \
+>   --not-scopes "$DEV_RG_ID" "$SHARED_RG_ID"
+> ```
 
 **Step 3 — Run the bootstrap workflow.** `gh workflow run
 pr-preview-bootstrap.yml -f location=australiaeast -f acr_suffix=<unique>`

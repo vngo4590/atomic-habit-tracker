@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.43.8.12551",
-      "templateHash": "11295464318262597311"
+      "templateHash": "10551332984665485698"
     }
   },
   "parameters": {
@@ -22,25 +22,35 @@
         "description": "Environment name (dev, staging, prod)."
       }
     },
-    "uniqueSuffix": {
-      "type": "string",
-      "metadata": {
-        "description": "Globally unique suffix added to shared resource names."
-      }
-    },
     "appServiceId": {
       "type": "string",
       "metadata": {
         "description": "Resource ID of the App Service that emits application telemetry."
       }
+    },
+    "logDailyQuotaGb": {
+      "type": "string",
+      "defaultValue": "0.2",
+      "metadata": {
+        "description": "Daily ingestion cap (GB) for the Log Analytics workspace. Once reached, the\nworkspace stops accepting new data for the day — protecting us from a runaway\nlog emitter generating thousands of dollars of ingestion. 0.2 GB/day is ~10x\nthe current zero-user baseline; raise it deliberately (as a reviewed Bicep\ndiff) if real traffic outgrows it. Default is intentionally low so the cost\nfloor cannot drift silently.\n"
+      }
+    },
+    "logRetentionInDays": {
+      "type": "int",
+      "defaultValue": 30,
+      "minValue": 30,
+      "maxValue": 730,
+      "metadata": {
+        "description": "Log retention in days. The PerGB2018 SKU enforces a minimum workspace\nretention of 30 days, and the first 31 days of retention are free, so 30 is\nboth the lowest value Azure will accept (\"'RetentionInDays' property doesn't\nmatch the SKU limits\") and effectively free. Going lower saves nothing and is\nrejected at deploy time.\n"
+      }
     }
   },
   "variables": {
-    "logAnalyticsName": "[format('law-atomicly-{0}-aue-{1}', parameters('environment'), parameters('uniqueSuffix'))]",
-    "appInsightsName": "[format('appi-atomicly-{0}-aue-{1}', parameters('environment'), parameters('uniqueSuffix'))]",
-    "errorRateAlertName": "[format('alert-errors-atomicly-{0}-aue-{1}', parameters('environment'), parameters('uniqueSuffix'))]",
-    "authFailureAlertName": "[format('alert-authfail-atomicly-{0}-aue-{1}', parameters('environment'), parameters('uniqueSuffix'))]",
-    "uncaughtExceptionAlertName": "[format('alert-uncaught-atomicly-{0}-aue-{1}', parameters('environment'), parameters('uniqueSuffix'))]",
+    "logAnalyticsName": "[format('law-atomicly-{0}-aue', parameters('environment'))]",
+    "appInsightsName": "[format('appi-atomicly-{0}-aue', parameters('environment'))]",
+    "errorRateAlertName": "[format('alert-errors-atomicly-{0}-aue', parameters('environment'))]",
+    "authFailureAlertName": "[format('alert-authfail-atomicly-{0}-aue', parameters('environment'))]",
+    "uncaughtExceptionAlertName": "[format('alert-uncaught-atomicly-{0}-aue', parameters('environment'))]",
     "commonTags": {
       "environment": "[parameters('environment')]",
       "project": "atomicly",
@@ -58,7 +68,10 @@
         "sku": {
           "name": "PerGB2018"
         },
-        "retentionInDays": 30,
+        "retentionInDays": "[parameters('logRetentionInDays')]",
+        "workspaceCapping": {
+          "dailyQuotaGb": "[json(parameters('logDailyQuotaGb'))]"
+        },
         "features": {
           "enableLogAccessUsingOnlyResourcePermissions": true
         }
