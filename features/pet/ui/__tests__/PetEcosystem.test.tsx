@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, within, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StoreContextProvider } from "@/components/StoreProvider";
@@ -7,6 +7,8 @@ import { todayKey } from "@/lib/helpers";
 import type { Pet } from "@/lib/types";
 
 import { PetEcosystem } from "../PetEcosystem";
+import { WORLD_HEIGHT, WORLD_WIDTH, generateWorld, groundYAt } from "../..";
+import { useEcosystem } from "../world/useEcosystem";
 
 /**
  * Component tests for the Pet Ecosystem UI. These verify the user-visible
@@ -158,7 +160,7 @@ describe("PetEcosystem", () => {
     expect(screen.getByText(/complete a habit to earn food/i)).toBeTruthy();
   });
 
-  it("adopts a companion from the adopt panel", () => {
+  it("adopts a companion from the adopt panel", async () => {
     // Given an empty ecosystem
     const adoptPet = vi.fn();
     const store = testStoreContext({ habits: [], pets: [], petFeedsUsedToday: 0, adoptPet });
@@ -166,7 +168,7 @@ describe("PetEcosystem", () => {
     // When the user opens the adopt flow, names a pet and adopts it
     renderEcosystem(store);
     fireEvent.click(screen.getByRole("button", { name: "Adopt a companion" }));
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Sunny" } });
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Sunny" } });
     fireEvent.click(screen.getByRole("button", { name: /Adopt Sunny/i }));
 
     // Then the store adopts with the chosen name and default temperament
@@ -210,7 +212,7 @@ describe("PetEcosystem", () => {
     expect(screen.queryByText(/Adopt a companion/i)).toBeNull();
   });
 
-  it("invites a first adoption when no companion is alive, and opens the adopt flow", () => {
+  it("invites a first adoption when no companion is alive, and opens the adopt flow", async () => {
     // Given an ecosystem with no living pets
     const store = testStoreContext({ habits: [], pets: [], petFeedsUsedToday: 0 });
     renderEcosystem(store);
@@ -220,7 +222,7 @@ describe("PetEcosystem", () => {
     fireEvent.click(screen.getByRole("button", { name: "Adopt a companion" }));
 
     // Then the focused adopt flow replaces the empty state and takes focus
-    const heading = screen.getByRole("heading", { name: "Adopt a companion" });
+    const heading = await screen.findByRole("heading", { name: "Adopt a companion" });
     expect(document.activeElement).toBe(heading);
     expect(screen.queryByRole("heading", { name: "Adopt your first companion" })).toBeNull();
 
@@ -229,12 +231,12 @@ describe("PetEcosystem", () => {
     expect(screen.getByRole("heading", { name: "Adopt your first companion" })).toBeTruthy();
   });
 
-  it("closes the adopt flow once the new companion arrives", () => {
+  it("closes the adopt flow once the new companion arrives", async () => {
     // Given one living pet and the adopt flow open from the page header
     const store = testStoreContext({ habits: [], pets: [makePet()], petFeedsUsedToday: 0 });
     const { rerender } = renderEcosystem(store);
     fireEvent.click(screen.getByRole("button", { name: "Adopt a companion" }));
-    expect(screen.getByRole("heading", { name: "Adopt a companion" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Adopt a companion" })).toBeTruthy();
 
     // When the adoption lands in the store
     rerender(
@@ -268,5 +270,97 @@ describe("PetEcosystem", () => {
     // Then health is exposed as a 0-100 meter
     const health = screen.getByRole("meter", { name: "Health" });
     expect(health.getAttribute("aria-valuenow")).toBe("100");
+  });
+});
+
+describe("PetEcosystem world", () => {
+  afterEach(cleanup);
+
+  it("pauses and resumes the simulation with the reduced-motion preference", () => {
+    vi.useFakeTimers();
+    try {
+      const world = generateWorld(1, "meadow");
+      const { result, rerender, unmount } = renderHook(
+        ({ reduceMotion }) => useEcosystem(world, [], reduceMotion),
+        { initialProps: { reduceMotion: true } },
+      );
+      act(() => vi.advanceTimersByTime(1000));
+      expect(result.current.time).toBe(0);
+      rerender({ reduceMotion: false });
+      act(() => vi.advanceTimersByTime(1000));
+      expect(result.current.time).toBe(1);
+      rerender({ reduceMotion: true });
+      act(() => vi.advanceTimersByTime(1000));
+      expect(result.current.time).toBe(1);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shows living pets roaming a world and flies to a chosen theme", async () => {
+    // Given one living pet
+    const store = testStoreContext({ pets: [makePet()] });
+    render(
+      <StoreContextProvider value={store}>
+        <PetEcosystem />
+      </StoreContextProvider>,
+    );
+
+    // Then the pet appears in the default meadow world
+    expect(await screen.findByRole("heading", { name: "Meadow World" })).toBeTruthy();
+    expect(screen.getAllByTestId("world-pet")).toHaveLength(1);
+    expect(screen.getByRole("img", { name: "Meadow World landscape" }).parentElement?.hasAttribute("data-motion-fallback")).toBe(true);
+
+    // When the user flies to the Metal world, the scene switches
+    fireEvent.click(screen.getByRole("button", { name: "Metal" }));
+    expect(screen.getByRole("heading", { name: "Metal World" })).toBeTruthy();
+
+    // And "Fly" goes somewhere other than the current world
+    fireEvent.click(screen.getByRole("button", { name: /^fly$/i }));
+    expect(screen.queryByRole("heading", { name: "Metal World" })).toBeNull();
+  });
+
+  it("keeps a walking pet's feet on the terrain between destinations", async () => {
+    // Given one living pet in the default meadow world
+    const store = testStoreContext({ pets: [makePet()] });
+    renderEcosystem(store);
+    const pet = await screen.findByTestId("world-pet");
+    const startX = pet.style.getPropertyValue("--x");
+    const world = generateWorld(1, "meadow");
+
+    // When the simulation ticks and the pet walks mid-route
+    await waitFor(() => expect(pet.style.getPropertyValue("--x")).not.toBe(startX), { timeout: 3000 });
+
+    // Then its vertical anchor is the ground height under its current x, not a
+    // straight line between waypoints that would float over or cut through hills
+    const x = (parseFloat(pet.style.getPropertyValue("--x")) / 100) * WORLD_WIDTH;
+    const y = (parseFloat(pet.style.getPropertyValue("--y")) / 100) * WORLD_HEIGHT;
+    expect(y).toBeCloseTo(groundYAt(world, x), 3);
+  });
+
+  it("shows each pet's personality, ambition and needs alongside a living world", async () => {
+    // Given one living pet
+    const store = testStoreContext({ pets: [makePet()] });
+    render(
+      <StoreContextProvider value={store}>
+        <PetEcosystem />
+      </StoreContextProvider>,
+    );
+
+    // Then its Sims-style status card lists traits, an ambition and 8 need meters
+    const card = await screen.findByRole("article", { name: /status$/ });
+    expect(within(card).getByRole("list", { name: "Traits" }).children.length).toBe(3);
+    expect(within(card).getByText(/^Ambition:/)).toBeTruthy();
+    expect(card.querySelectorAll("meter")).toHaveLength(8);
+    expect(within(card).getByRole("meter", { name: "hunger" })).toBeTruthy();
+    expect(within(card).getByRole("meter", { name: "thirst" })).toBeTruthy();
+    // And the world contains fruit trees for pets to eat from
+    expect(screen.getAllByTestId("fruit-tree").length).toBeGreaterThanOrEqual(2);
+    // And the labelled pond and bush carry a role, so their aria-label is valid (axe aria-prohibited-attr)
+    const pond = screen.getByTestId("ecosystem-layer").querySelector('[aria-label="Pond"]');
+    const bush = screen.getByTestId("ecosystem-layer").querySelector('[aria-label="Bush"]');
+    expect(pond?.getAttribute("role")).toBe("img");
+    expect(bush?.getAttribute("role")).toBe("img");
   });
 });
