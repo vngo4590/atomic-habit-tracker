@@ -220,7 +220,7 @@ Alert rules are defined in `infra/modules/monitoring.bicep`:
 - **Auth Failure Spike**: >20 `auth.login_failed` events in 5 minutes
 - **Uncaught Exceptions**: Any unhandled exception trace
 
-Application Insights connection string is automatically injected via `APPLICATIONINSIGHTS_CONNECTION_STRING` env var on the App Service.
+Application Insights connection string is automatically injected via `APPLICATIONINSIGHTS_CONNECTION_STRING` env var on the App Service. Root `instrumentation.ts` starts `@azure/monitor-opentelemetry` (Node runtime only, no-op when the env var is unset) so requests/dependencies reach `AppRequests`/`AppDependencies`, and its `onRequestError` hook logs `server.request_error` and records the exception on the active span (`AppExceptions`). Node stdout is not shipped anywhere, so `lib/logger` output alone is not visible in Azure.
 
 ## 11. Validation
 
