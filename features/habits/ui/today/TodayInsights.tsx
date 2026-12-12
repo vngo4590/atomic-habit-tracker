@@ -36,7 +36,7 @@ export function TodayInsights({ longest, topHabit, last14 }: TodayInsightsProps)
         <p className={styles.label}>Longest active streak</p>
         <p className={styles.value}>
           {longest}
-          <span className={styles.unit}> days</span>
+          <span className={styles.unit}> {longest === 1 ? "day" : "days"}</span>
         </p>
         <p className={styles.caption}>{topHabit && longest > 0 ? `${topHabit.name} - keep it warm.` : "Check in today to start one."}</p>
       </Card>

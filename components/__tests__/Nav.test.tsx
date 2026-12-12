@@ -230,6 +230,17 @@ describe("Nav — user footer", () => {
     expect(screen.getByText("3 votes cast")).toBeTruthy();
   });
 
+  it("uses the singular for exactly one vote", () => {
+    // Given: a single completed day across all habits
+    useStoreContextMock.mockReturnValue({ habits: [makeHabit("read", { "2024-01-01": true })] });
+
+    // When: the nav renders
+    render(<Nav user={ALICE} />);
+
+    // Then: the count reads "1 vote cast", not "1 votes cast"
+    expect(screen.getByText("1 vote cast")).toBeTruthy();
+  });
+
   it("offers a labelled sign-out button", () => {
     // Given/When: the nav renders
     render(<Nav user={ALICE} />);

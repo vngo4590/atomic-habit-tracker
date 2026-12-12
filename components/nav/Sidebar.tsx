@@ -80,7 +80,7 @@ export function Sidebar({ pathname, user }: { pathname: string; user: NavUser })
         </span>
         <div className={styles.who}>
           <div className={styles.whoName}>{user.name ?? user.email ?? "Atomicly user"}</div>
-          <div className={styles.whoMeta}>{totalVotes} votes cast</div>
+          <div className={styles.whoMeta}>{totalVotes} {totalVotes === 1 ? "vote" : "votes"} cast</div>
         </div>
         <form
           action={logoutAction}
