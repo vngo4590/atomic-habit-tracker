@@ -39,7 +39,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: '24'
+          node-version: '26'
           cache: 'npm'
 
       - name: Install dependencies
@@ -220,6 +220,17 @@ jobs:
             echo "App Service URL: https://${APP_HOST}"
           fi
 
+      # The OIDC client assertion from the first login is only valid for ~5
+      # minutes, and the image builds + Bicep deploy above routinely take
+      # longer, so the Key Vault writes failed with AADSTS700024. Log in again
+      # to get a fresh token for the remaining steps.
+      - name: Re-auth Azure after Bicep deploy (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
       - name: Update Key Vault secrets
         run: |
           set -euo pipefail
@@ -324,6 +335,15 @@ jobs:
             --http-header x-azure-fdid="$FDID" \
             --scm-site false \
             --output none
+
+      # Fresh token again: Key Vault retries + App Service updates above can
+      # outlast the ~5 minute OIDC assertion lifetime.
+      - name: Re-auth Azure before migrations (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: Run database migrations
         run: |

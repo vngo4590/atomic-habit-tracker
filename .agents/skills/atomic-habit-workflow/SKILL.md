@@ -73,6 +73,10 @@ Every function, component, and non-trivial block of code MUST have a comment exp
 
 Top-of-file JSDoc on a component should explain: what it is, when it's rendered, what its key interactions are, and any non-obvious styling decisions.
 
+## 4b. File encoding
+
+Default to ASCII in new files unless the existing file or UI text needs otherwise.
+
 ## 5. Preserve user work
 
 - Do not revert unrelated changes. Stay in the git tree the user gave you.

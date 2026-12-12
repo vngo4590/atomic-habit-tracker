@@ -92,7 +92,7 @@ Navigation (`components/nav/nav-items.ts`): Today, Habits, Reflect (`/journal` +
 
 | Route | Screen |
 |---|---|
-| `/` | Today (`features/habits/ui/today/`) — focus list of undone habits scheduled for today, collapsible "Completed (n)" with undo, identity votes, quiet insights; first-run / rest-day / all-done empty states; stacked habits render as `StackCardGroup`; habit search across all habits |
+| `/` | Today (`features/habits/ui/today/`) — focus list of undone habits scheduled for today, collapsible "Completed (n)" with undo, identity votes, quiet insights; first-run / rest-day / all-done empty states; stacked habits render as `StackCardGroup`; habit search across all habits. No Morning/Afternoon/Evening grouping. |
 | `/habits` | Habit library (`features/habits/ui/library/`) — All / Done today / Upcoming tabs; check/undo circles; search and sort by streak, rate, newest, or name |
 | `/habits/new` | `NewHabitWizard` (`features/habits/ui/new/`) — 5-step guided wizard: habit → identity → cue & schedule → make it stick (optional four laws) → review; respects the active-habit cap |
 | `/habits/[id]` | Habit detail (`features/habits/ui/detail/`) with Overview reveal panels for the 4 laws and habit loop, plus Journal/History/Notes/**Stack** tabs; the habit contract opens as a `ContractSheet` from Overview |
@@ -103,6 +103,17 @@ Navigation (`components/nav/nav-items.ts`): Today, Habits, Reflect (`/journal` +
 | `/pet` | Pet Ecosystem (`features/pet/ui/`) — see `atomic-habit-pet-ecosystem` |
 | `/identity` | Click-to-edit identity statement, core values, and vote ledger (`features/reflection/ui/identity/`) |
 | `/settings` | Account, appearance (light/dark + accent), preferences, and data controls (`features/settings/ui/`) |
+
+### Active-habit cap
+
+A user may keep at most **3 active habits** (`MAX_ACTIVE_HABITS`). "Active" = not archived AND not inducted (no `FormationVerdict` with `decision = formed`). The shared predicate lives in `features/habits/model/habit-cap.ts` (`activeHabitCount`, `remainingHabitSlots`); the server enforces it authoritatively in `createHabit` (`features/habits/server/habits.repository.ts`, via `countActiveHabits`), returning a discriminated `{ ok: true, habit } | { ok: false, reason: "cap" }` result surfaced by `createHabitAction` and a 409 from `POST /api/v1/habits`. The client mirrors it on `/habits/new` (disabled submit + cap banner + reusable `components/HelpTip.tsx`), and the optimistic `addHabit` store path rolls back with a Toast on refusal. Inducting or archiving a habit frees a slot; existing over-cap data is grandfathered (never force-archived).
+
+### Auth redirect, onboarding and OpenSpec workflow
+
+- `/login` and `/register` server components check `auth()` and redirect authenticated users to `/` (or a validated `callbackUrl`).
+- First-run users see `components/OnboardingOverlay.tsx`, lazy-loaded by `components/OnboardingGate.tsx` from the server-side `preferences.onboardingSeen` flag.
+- `reference_ui/` is the source reference implementation for the completed UI port; check it before changing ported UI or logic.
+- Planned work: read `openspec/changes/<name>/` (`proposal.md`, `design.md`, `tasks.md`, `specs/`) before implementing; tick task checkboxes only after code and validation are done. Archived changes live in `openspec/changes/archive/`.
 
 ## 4. Key Files
 

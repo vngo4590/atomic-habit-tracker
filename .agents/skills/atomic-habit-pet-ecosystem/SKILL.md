@@ -19,6 +19,8 @@ description: Data model, pure engine, mutation API, store wiring, and UI for the
 | Mood | `features/pet/model/mood.ts` — `deriveMood(vitals, ctx)` → 8 moods + idle animation |
 | Food economy | `features/pet/model/food.ts` — `FOOD_PER_HABIT`, `FOOD_PER_JOURNAL`, `earnedFoodFrom` |
 | Age label | `features/pet/model/age.ts` — `formatAge(ageMs)` |
+| World | `features/pet/model/world.ts` — seeded `generateWorld(seed, theme)` (meadow/metal/fantasy/ocean/desert/cosmic), stair-stepped pixel terrain; pets stand on `groundYAt(world, x)`. Rendered by `features/pet/ui/world/PetWorld.tsx`; Fly/theme chips regenerate scenery client-side (not persisted) |
+| Living ecosystem | `personality.ts` (3 traits + ambition from seed), `ecosystem.ts` / `ecosystem-decide.ts` (pure client-only utility AI over 8 needs), `chatter.ts` (speech); ticked every 250 ms by `ui/world/useEcosystem.ts`, not persisted; `PetStatusPanel.tsx` shows needs, traits and the event log |
 | Repository | `features/pet/server/` — `listPets`, `adoptPet`, `feedPet`, `buryPet`, `deletePet`, `countEarnedFoodToday`, `countFeedsUsedToday` |
 | Server actions | `features/pet/actions.ts` — `adoptPetAction`, `feedPetAction`, `buryPetAction`, `deletePetAction` |
 | Zod contracts | `features/pet/contracts.ts` — `petAdoptSchema`, `petFeedSchema`, `petBurySchema`, `petDeleteSchema` |
