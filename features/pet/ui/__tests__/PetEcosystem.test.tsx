@@ -357,5 +357,10 @@ describe("PetEcosystem world", () => {
     expect(within(card).getByRole("meter", { name: "thirst" })).toBeTruthy();
     // And the world contains fruit trees for pets to eat from
     expect(screen.getAllByTestId("fruit-tree").length).toBeGreaterThanOrEqual(2);
+    // And the labelled pond and bush carry a role, so their aria-label is valid (axe aria-prohibited-attr)
+    const pond = screen.getByTestId("ecosystem-layer").querySelector('[aria-label="Pond"]');
+    const bush = screen.getByTestId("ecosystem-layer").querySelector('[aria-label="Bush"]');
+    expect(pond?.getAttribute("role")).toBe("img");
+    expect(bush?.getAttribute("role")).toBe("img");
   });
 });

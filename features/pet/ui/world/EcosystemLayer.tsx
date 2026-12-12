@@ -9,11 +9,11 @@ export function EcosystemLayer({ world, eco }: { world: World; eco: EcosystemSta
   const bushY = groundYAt(world, eco.bush.x);
   return (
     <g data-testid="ecosystem-layer">
-      <g aria-label="Pond">
+      <g role="img" aria-label="Pond">
         <rect x={eco.pond.x} y={pondY - 10} width={eco.pond.width} height={20} fill="hsl(205 70% 45%)" />
         <rect x={eco.pond.x + 10} y={pondY - 10} width={eco.pond.width - 20} height={5} fill="hsl(200 80% 70%)" />
       </g>
-      <g aria-label="Bush">
+      <g role="img" aria-label="Bush">
         <rect x={eco.bush.x - 20} y={bushY - 20} width={40} height={20} fill="hsl(130 40% 30%)" />
         <rect x={eco.bush.x - 10} y={bushY - 30} width={20} height={10} fill="hsl(130 40% 36%)" />
       </g>
