@@ -94,6 +94,19 @@ describe("HabitsLibrary", () => {
     expect(storeMock.toggleHabit).toHaveBeenCalledWith("h1");
   });
 
+  it("labels a daily habit that is still due as Today, then Tomorrow once done", () => {
+    // Given: a daily habit not yet done and one already done today
+    storeMock.habits = [
+      makeHabit("h1", "Read"),
+      makeHabit("h2", "Run", { [todayKey()]: { done: true } } as Habit["history"]),
+    ];
+    // When: the library renders
+    render(<HabitsLibrary />);
+    // Then: the pending habit is due Today, the finished one next Tomorrow
+    expect(screen.getByRole("link", { name: /Read/ }).textContent).toContain("· Today");
+    expect(screen.getByRole("link", { name: /Run/ }).textContent).toContain("· Tomorrow");
+  });
+
   it("tells the user when a search has no matches", () => {
     // Given: a habit library
     storeMock.habits = [makeHabit("h1", "Read")];

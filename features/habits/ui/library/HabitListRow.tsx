@@ -5,7 +5,7 @@ import { Check, Flame } from "lucide-react";
 
 import type { Habit } from "@/lib/types";
 
-import { formatNextDayLabel, nextScheduledDateKey } from "../../model/schedule";
+import { formatNextDayLabel, isScheduledForDate, nextScheduledDateKey } from "../../model/schedule";
 import styles from "./HabitListRow.module.css";
 
 export interface HabitListRowProps {
@@ -25,7 +25,12 @@ export interface HabitListRowProps {
  * so each is its own keyboard stop with its own label.
  */
 export function HabitListRow({ habit, today, isDone, activeStreak, rate, onCheck }: HabitListRowProps) {
-  const nextLabel = formatNextDayLabel(nextScheduledDateKey(today, habit.schedule));
+  // Next due day: "Today" while it is still due and not yet checked off,
+  // otherwise the next scheduled day after today. Free-text schedules have no
+  // computable next day, so they show no label.
+  const nextKey = nextScheduledDateKey(today, habit.schedule);
+  const dueToday = nextKey !== null && !isDone && isScheduledForDate(today, habit.schedule);
+  const nextLabel = formatNextDayLabel(dueToday ? today : nextKey);
 
   return (
     <li className={`${styles.row} ${isDone ? styles.rowDone : ""}`}>
