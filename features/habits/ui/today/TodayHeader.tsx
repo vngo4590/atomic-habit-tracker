@@ -52,7 +52,8 @@ export function TodayHeader({
       <div className={styles.aside}>
         {total > 0 && (
           <div className={styles.progress}>
-            <ProgressRing value={done / total} size={48} strokeWidth={5} label="Today's habits completed" />
+            {/* 60px ring with a 4px stroke leaves ~52px inside, so "100%" has breathing room. */}
+            <ProgressRing value={done / total} size={60} strokeWidth={4} label="Today's habits completed" />
             <p className={styles.progressText}>{`${done} of ${total} done`}</p>
           </div>
         )}

@@ -14,7 +14,7 @@ export function TodaySkeleton() {
           <Skeleton shape="text" width="9rem" />
           <Skeleton shape="text" width="14rem" height="2rem" />
         </div>
-        <Skeleton shape="circle" width={48} height={48} />
+        <Skeleton shape="circle" width={60} height={60} />
       </div>
       <div className={styles.skeletonList}>
         <Skeleton height={60} />
