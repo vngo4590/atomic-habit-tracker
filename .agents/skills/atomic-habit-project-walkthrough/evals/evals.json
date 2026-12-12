@@ -1,0 +1,17 @@
+{
+  "skill_name": "atomic-habit-project-walkthrough",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Using the atomic-habit-project-walkthrough skill: Top-level orientation index for the Atomicly habit tracker codebase \u2014 what are the key rules I must follow?",
+      "expected_output": "Answer cites the rules and file paths from this skill's SKILL.md without inventing conventions.",
+      "should_trigger": true
+    },
+    {
+      "id": 2,
+      "prompt": "What's the weather in Paris today?",
+      "expected_output": "Skill is not loaded.",
+      "should_trigger": false
+    }
+  ]
+}

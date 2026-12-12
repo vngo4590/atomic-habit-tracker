@@ -143,3 +143,7 @@ import { spring, ease, duration, fadeUpVariants, staggerContainerVariants, overl
 | Border/shadow hover on single elements | Scroll-triggered animations |
 | App shell + route fade (`page-enter`) | Animated numbers/count-ups |
 | | Layout animations (tabs, active indicators) |
+
+## CSS-only ambient animations
+
+Simple hover states, the `page-enter` route fade, and always-running ambient loops (e.g. `principle-float`) stay on CSS transitions/keyframes in `app/styles/animations.css`, not Framer Motion.

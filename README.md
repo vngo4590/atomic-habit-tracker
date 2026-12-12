@@ -38,7 +38,7 @@ Navigation (ADR-0003): a 240px sidebar on desktop (≥1024px) with Today, Habits
 
 Prerequisites:
 
-- Node.js 20 or newer.
+- Node.js 26 (current LTS) or newer — enforced by the `engines` field in `package.json`.
 - Docker Desktop or a compatible Docker engine.
 - PowerShell 7 or Windows PowerShell.
 
@@ -170,6 +170,10 @@ Optional environment-dependent smoke checks:
 - `kubectl -n atomicly-local rollout status deployment/atomicly-web` verifies the local Kubernetes web rollout.
 
 The broad `npm run lint` command may include generated or reference files. Prefer `npm run lint:app` when validating app changes.
+
+## AI Agents & Skills
+
+`AGENTS.md` is the canonical instruction file for all AI agents; project skills live in `.agents/skills/` and path-scoped rules in `.github/instructions/`. Run `npm run agents:validate` after editing any of them. `npm install` enables a pre-push hook (`scripts/git-hooks/pre-push`) that runs agents:validate, typecheck, lint and tests. See ADR-0004 (`docs/architecture/adr/0004-agent-skill-architecture.md`).
 
 ## Local Kubernetes Deployment
 

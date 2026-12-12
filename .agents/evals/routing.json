@@ -1,0 +1,110 @@
+{
+  "skill_name": "routing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Why did my streak break after a rest day?",
+      "expected_skill": "atomic-habit-schedule-metrics"
+    },
+    {
+      "id": 2,
+      "prompt": "Add a new stat card to the analytics page",
+      "expected_skill": "atomic-habit-design-system"
+    },
+    {
+      "id": 3,
+      "prompt": "Where does the Today page live?",
+      "expected_skill": "atomic-habit-architecture"
+    },
+    {
+      "id": 4,
+      "prompt": "Write tests for the habit store rollback",
+      "expected_skill": "atomic-habit-test-engineer"
+    },
+    {
+      "id": 5,
+      "prompt": "How do I mock next-auth in vitest?",
+      "expected_skill": "atomic-habit-test-mocking-patterns"
+    },
+    {
+      "id": 6,
+      "prompt": "Add logging to the journal actions",
+      "expected_skill": "atomic-habit-logging"
+    },
+    {
+      "id": 7,
+      "prompt": "Tighten the CSP header",
+      "expected_skill": "atomic-habit-security"
+    },
+    {
+      "id": 8,
+      "prompt": "Seed the local database with demo history",
+      "expected_skill": "atomic-habit-local-dev"
+    },
+    {
+      "id": 9,
+      "prompt": "Link two habits into a stack",
+      "expected_skill": "atomic-habit-habit-stacking"
+    },
+    {
+      "id": 10,
+      "prompt": "Pets are dying too fast; rebalance decay",
+      "expected_skill": "atomic-habit-pet-ecosystem"
+    },
+    {
+      "id": 11,
+      "prompt": "Add a staggered entrance animation to the list",
+      "expected_skill": "atomic-habit-ui-animation"
+    },
+    {
+      "id": 12,
+      "prompt": "Move inline styles into a CSS module",
+      "expected_skill": "atomic-habit-css-conventions"
+    },
+    {
+      "id": 13,
+      "prompt": "This component is 500 lines; split it",
+      "expected_skill": "atomic-habit-design-principles"
+    },
+    {
+      "id": 14,
+      "prompt": "What do I run before pushing?",
+      "expected_skill": "atomic-habit-pre-push-checklist"
+    },
+    {
+      "id": 15,
+      "prompt": "The PR preview environment is not tearing down",
+      "expected_skill": "atomic-habit-pr-preview-env"
+    },
+    {
+      "id": 16,
+      "prompt": "Why is the App Service deployment slow and expensive?",
+      "expected_skill": "atomic-habit-forward-deploy-engineer"
+    },
+    {
+      "id": 17,
+      "prompt": "Propose a new reminders feature with specs",
+      "expected_skill": "openspec-propose"
+    },
+    {
+      "id": 18,
+      "prompt": "Implement the tasks in the active OpenSpec change",
+      "expected_skill": "openspec-apply-change"
+    },
+    {
+      "id": 19,
+      "prompt": "Give me an overview of this codebase",
+      "expected_skill": "atomic-habit-project-walkthrough"
+    },
+    {
+      "id": 20,
+      "prompt": "Update the skills with what we learned this session",
+      "expected_skill": "atomic-habit-skill-editor"
+    },
+    {
+      "id": 21,
+      "prompt": "Which edge cases am I missing in these date tests?",
+      "expected_skill": "atomic-habit-test-edge-cases"
+    }
+  ]
+}
