@@ -275,6 +275,25 @@ test.describe("Today check-ins", () => {
 });
 
 test.describe("habits library", () => {
+  test("the check-in sheet covers the viewport even when the library is scrolled", async ({ page }) => {
+    // Given: a short viewport and three daily habits, so the library scrolls
+    await page.setViewportSize({ width: 1100, height: 520 });
+    for (const label of ["Sheet A", "Sheet B", "Sheet C"]) await seedHabit(page, unique(label), "a reader");
+    await page.goto("/habits");
+    await expect(page.getByRole("heading", { level: 1, name: "All habits" })).toBeVisible();
+
+    // When: the user scrolls down and checks a habit in
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const check = page.getByRole("button", { name: /^Check .* for today$/ }).last();
+    await check.click();
+
+    // Then: the sheet's backdrop fills the viewport (not pinned to the page top)
+    const sheet = page.getByRole("dialog").filter({ hasText: "feel?" });
+    await expect(sheet).toBeVisible();
+    const box = await sheet.boundingBox();
+    expect(box).toMatchObject({ x: 0, y: 0, width: 1100, height: 520 });
+  });
+
   test("checks and unchecks a habit and filters it with the Done today tab", async ({ page }) => {
     // Given: two daily habits
     const done = unique("Library done");

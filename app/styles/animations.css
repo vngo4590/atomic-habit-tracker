@@ -29,7 +29,8 @@
   from { opacity: 0; transform: translateY(4px); }
   to   { opacity: 1; transform: none; }
 }
-.fade-up { animation: fadeUp 0.25s ease-out both; }
+/* `backwards` so no transform lingers to trap fixed-position overlays. */
+.fade-up { animation: fadeUp 0.25s ease-out backwards; }
 
 /* Route enter — PageTransition remounts this wrapper on each navigation.
    `backwards` (not `both`) so no stacking context lingers after the fade;

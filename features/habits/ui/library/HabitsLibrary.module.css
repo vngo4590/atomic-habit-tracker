@@ -4,7 +4,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  animation: fadeUp var(--duration-slow) var(--ease-standard) both;
+  /* `backwards`, not `both`: a lingering end-state transform would make this
+     wrapper the containing block for the fixed check-in overlay, pinning it
+     to the page top instead of the viewport. */
+  animation: fadeUp var(--duration-slow) var(--ease-standard) backwards;
 }
 
 .list {
