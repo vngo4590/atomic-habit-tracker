@@ -99,7 +99,12 @@ export async function releaseAllPets(page: Page): Promise<void> {
     await expect(page.getByRole("heading", { name: "Pet Ecosystem" })).toBeVisible();
     const removable = page.getByRole("button", { name: /^release$|lay to rest/i });
     await expect(
-      page.getByRole("heading", { name: "Adopt your first companion" }).or(removable.first()),
+      // A dead pet's "Lay to rest" card can render alongside the empty-state
+      // heading (no living pets), so take the first match to avoid strict mode.
+      page
+        .getByRole("heading", { name: "Adopt your first companion" })
+        .or(removable.first())
+        .first(),
     ).toBeVisible();
     const count = await removable.count();
     if (count === 0) return;

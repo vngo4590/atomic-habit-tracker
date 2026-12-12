@@ -685,6 +685,10 @@ test.describe("Today page stack cards", () => {
       await moodClose.click();
     }
 
+    // Wait for the optimistic check-in to commit before reloading, otherwise
+    // the reload can read the pre-save state and B still shows as undone.
+    await waitForSavedCheckIn(page, idB, dayKey());
+
     // B should disappear (done), A should now appear as first undone
     await page.reload();
     await page.waitForSelector('[data-testid="today-view"]', { timeout: 10000 });
