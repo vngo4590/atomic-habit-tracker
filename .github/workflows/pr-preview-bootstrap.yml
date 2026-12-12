@@ -68,7 +68,7 @@ on:
         type: string
       dev_resource_group_name:
         description: >-
-          Exact name of the existing dev RG (rg-atomicly-dev-aue-<suffix>).
+          Exact name of the existing dev RG (rg-atomicly-dev-aue).
           Required when deploy_policies=true so the deny-non-preview-rg
           assignment excludes it via notScopes.
         required: false

@@ -28,19 +28,12 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 LOCATION="australiaeast"
 ENVIRONMENT="dev"
 PROJECT_NAME="atomicly"
-UNIQUE_SUFFIX="${AZURE_UNIQUE_SUFFIX:-$(cat "$PROJECT_ROOT/.azure-suffix" 2>/dev/null || true)}"
 
-if [ -z "$UNIQUE_SUFFIX" ]; then
-  UNIQUE_SUFFIX=$(openssl rand -hex 4)
-  echo "$UNIQUE_SUFFIX" > "$PROJECT_ROOT/.azure-suffix"
-  echo "Generated new unique suffix: $UNIQUE_SUFFIX (saved to .azure-suffix)"
-fi
-
-RG_NAME="rg-${PROJECT_NAME}-${ENVIRONMENT}-aue-${UNIQUE_SUFFIX}"
-ACR_NAME="cr${PROJECT_NAME}${ENVIRONMENT}${UNIQUE_SUFFIX}"
-KV_NAME="kv-${PROJECT_NAME}${ENVIRONMENT}${UNIQUE_SUFFIX}"
+RG_NAME="rg-${PROJECT_NAME}-${ENVIRONMENT}-aue"
+ACR_NAME="cr${PROJECT_NAME}${ENVIRONMENT}aue"
+KV_NAME="kv-${PROJECT_NAME}-${ENVIRONMENT}-aue"
 APP_NAME="app-${PROJECT_NAME}-${ENVIRONMENT}-aue"
-POSTGRES_NAME="psql-${PROJECT_NAME}-${ENVIRONMENT}-aue-${UNIQUE_SUFFIX}"
+POSTGRES_NAME="psql-${PROJECT_NAME}-${ENVIRONMENT}-aue"
 
 # Secret files (gitignored)
 SECRETS_DIR="$PROJECT_ROOT/.secrets"
@@ -120,7 +113,6 @@ DEPLOYMENT_OUTPUT=$(az deployment sub create \
   --parameters \
     location="$LOCATION" \
     environment="$ENVIRONMENT" \
-    uniqueSuffix="$UNIQUE_SUFFIX" \
     postgresAdminPassword="$POSTGRES_PASSWORD" \
     imageTag="dev-latest" \
   --query properties.outputs)
@@ -129,8 +121,8 @@ DEPLOYMENT_OUTPUT=$(az deployment sub create \
 # Azure generates the unique hash suffix, so it returns the short base name.
 # We must query the actual hostname via REST API after deployment completes.
 SUB_ID=$(az account show --query id -o tsv)
-FD_PROFILE_NAME="afd-${PROJECT_NAME}${ENVIRONMENT}${UNIQUE_SUFFIX}"
-FD_ENDPOINT_NAME="${PROJECT_NAME}-${ENVIRONMENT}-${UNIQUE_SUFFIX}"
+FD_PROFILE_NAME="afd-${PROJECT_NAME}-${ENVIRONMENT}-aue"
+FD_ENDPOINT_NAME="${PROJECT_NAME}-${ENVIRONMENT}-aue"
 ACTUAL_FD_HOSTNAME=$(az rest \
   --method GET \
   --uri "https://management.azure.com/subscriptions/${SUB_ID}/resourceGroups/${RG_NAME}/providers/Microsoft.Cdn/profiles/${FD_PROFILE_NAME}/afdEndpoints/${FD_ENDPOINT_NAME}?api-version=2024-09-01" \

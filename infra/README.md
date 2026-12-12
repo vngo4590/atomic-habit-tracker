@@ -146,7 +146,6 @@ The repository includes `.github/workflows/ci-cd.yml` for fully automated deploy
    | `AZURE_CLIENT_ID` | From `setup-oidc.sh` output |
    | `AZURE_TENANT_ID` | From `setup-oidc.sh` output |
    | `AZURE_SUBSCRIPTION_ID` | From `setup-oidc.sh` output |
-   | `AZURE_UNIQUE_SUFFIX` | The 8-character hex suffix stored in `.azure-suffix` |
    | `POSTGRES_ADMIN_PASSWORD` | Contents of `.secrets/postgres-admin-password` |
    | `AUTH_SECRET` | Contents of `.secrets/auth-secret` |
 
@@ -168,7 +167,6 @@ The repository includes `.github/workflows/ci-cd.yml` for fully automated deploy
 | `environment` | `dev` | Environment name |
 | `location` | `australiaeast` | Azure region |
 | `projectName` | `atomicly` | Prefix for all resource names |
-| `uniqueSuffix` | *(required)* | 8-char hex to ensure global name uniqueness |
 | `postgresAdminPassword` | *(secure)* | PostgreSQL admin password |
 | `imageTag` | `dev-latest` | Docker image tag deployed to App Service |
 
@@ -194,7 +192,7 @@ Access logs:
 ```bash
 # App Service live logs
 az webapp log tail --name app-atomicly-dev-aue \
-  --resource-group rg-atomicly-dev-aue-<suffix>
+  --resource-group rg-atomicly-dev-aue
 
 # Front Door access logs (via Log Analytics)
 # Query in Azure Portal → Log Analytics → Logs
@@ -387,8 +385,8 @@ az role assignment create \
 
 ```bash
 # Replace <DEV_RG_ID> with the resourceId of the existing dev RG (e.g.
-# /subscriptions/.../resourceGroups/rg-atomicly-dev-aue-XXXXXX).
-DEV_RG_ID=$(az group show --name rg-atomicly-dev-aue-XXXXXX --query id -o tsv)
+# /subscriptions/.../resourceGroups/rg-atomicly-dev-aue).
+DEV_RG_ID=$(az group show --name rg-atomicly-dev-aue --query id -o tsv)
 SHARED_RG_ID="/subscriptions/$SUBSCRIPTION_ID/resourceGroups/rg-atomicly-preview-shared"
 
 # Create the policy definitions.

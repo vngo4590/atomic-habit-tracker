@@ -17,7 +17,7 @@
 //     --template-file infra/policies/main.bicep \
 //     --parameters \
 //       prPreviewPrincipalId=<sp object id> \
-//       devResourceGroupName=rg-atomicly-dev-aue-<suffix>
+//       devResourceGroupName=rg-atomicly-dev-aue
 //
 // Idempotent. Re-running with the same parameters is a no-op.
 // =============================================================================

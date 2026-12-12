@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.43.8.12551",
-      "templateHash": "1519438527430051149"
+      "templateHash": "15402722347436580880"
     }
   },
   "parameters": {
@@ -28,12 +28,6 @@
       "defaultValue": "atomicly",
       "metadata": {
         "description": "Short project identifier used in resource names."
-      }
-    },
-    "uniqueSuffix": {
-      "type": "string",
-      "metadata": {
-        "description": "Globally-unique suffix (e.g. 8-char hex) to avoid naming collisions."
       }
     },
     "postgresAdminUsername": {
@@ -69,11 +63,11 @@
     }
   },
   "variables": {
-    "rgName": "[format('rg-{0}-{1}-aue-{2}', parameters('projectName'), parameters('environment'), parameters('uniqueSuffix'))]",
-    "baseName": "[format('{0}{1}{2}', parameters('projectName'), parameters('environment'), parameters('uniqueSuffix'))]",
+    "rgName": "[format('rg-{0}-{1}-aue', parameters('projectName'), parameters('environment'))]",
+    "baseName": "[format('{0}{1}aue', parameters('projectName'), parameters('environment'))]",
     "appServiceName": "[format('app-{0}-{1}-aue', parameters('projectName'), parameters('environment'))]",
     "appServiceId": "[resourceId(subscription().subscriptionId, variables('rgName'), 'Microsoft.Web/sites', variables('appServiceName'))]",
-    "frontDoorEndpointName": "[format('{0}-{1}-{2}', parameters('projectName'), parameters('environment'), parameters('uniqueSuffix'))]"
+    "frontDoorEndpointName": "[format('{0}-{1}-aue', parameters('projectName'), parameters('environment'))]"
   },
   "resources": [
     {
@@ -104,9 +98,6 @@
           "environment": {
             "value": "[parameters('environment')]"
           },
-          "uniqueSuffix": {
-            "value": "[parameters('uniqueSuffix')]"
-          },
           "appServiceId": {
             "value": "[variables('appServiceId')]"
           }
@@ -118,7 +109,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "7942491579356456278"
+              "templateHash": "10551332984665485698"
             }
           },
           "parameters": {
@@ -133,12 +124,6 @@
               "type": "string",
               "metadata": {
                 "description": "Environment name (dev, staging, prod)."
-              }
-            },
-            "uniqueSuffix": {
-              "type": "string",
-              "metadata": {
-                "description": "Globally unique suffix added to shared resource names."
               }
             },
             "appServiceId": {
@@ -156,20 +141,20 @@
             },
             "logRetentionInDays": {
               "type": "int",
-              "defaultValue": 14,
-              "minValue": 7,
+              "defaultValue": 30,
+              "minValue": 30,
               "maxValue": 730,
               "metadata": {
-                "description": "Log retention in days. 14 days is enough to investigate a typical incident\nand triage a week-old support question, while being half the previous\n30-day setting and therefore roughly half the per-GB storage cost.\n"
+                "description": "Log retention in days. The PerGB2018 SKU enforces a minimum workspace\nretention of 30 days, and the first 31 days of retention are free, so 30 is\nboth the lowest value Azure will accept (\"'RetentionInDays' property doesn't\nmatch the SKU limits\") and effectively free. Going lower saves nothing and is\nrejected at deploy time.\n"
               }
             }
           },
           "variables": {
-            "logAnalyticsName": "[format('law-atomicly-{0}-aue-{1}', parameters('environment'), parameters('uniqueSuffix'))]",
-            "appInsightsName": "[format('appi-atomicly-{0}-aue-{1}', parameters('environment'), parameters('uniqueSuffix'))]",
-            "errorRateAlertName": "[format('alert-errors-atomicly-{0}-aue-{1}', parameters('environment'), parameters('uniqueSuffix'))]",
-            "authFailureAlertName": "[format('alert-authfail-atomicly-{0}-aue-{1}', parameters('environment'), parameters('uniqueSuffix'))]",
-            "uncaughtExceptionAlertName": "[format('alert-uncaught-atomicly-{0}-aue-{1}', parameters('environment'), parameters('uniqueSuffix'))]",
+            "logAnalyticsName": "[format('law-atomicly-{0}-aue', parameters('environment'))]",
+            "appInsightsName": "[format('appi-atomicly-{0}-aue', parameters('environment'))]",
+            "errorRateAlertName": "[format('alert-errors-atomicly-{0}-aue', parameters('environment'))]",
+            "authFailureAlertName": "[format('alert-authfail-atomicly-{0}-aue', parameters('environment'))]",
+            "uncaughtExceptionAlertName": "[format('alert-uncaught-atomicly-{0}-aue', parameters('environment'))]",
             "commonTags": {
               "environment": "[parameters('environment')]",
               "project": "atomicly",
@@ -454,7 +439,7 @@
             "value": "[parameters('location')]"
           },
           "serverName": {
-            "value": "[format('psql-{0}-{1}-aue-{2}', parameters('projectName'), parameters('environment'), parameters('uniqueSuffix'))]"
+            "value": "[format('psql-{0}-{1}-aue', parameters('projectName'), parameters('environment'))]"
           },
           "adminUsername": {
             "value": "[parameters('postgresAdminUsername')]"
@@ -473,7 +458,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "5453965786783760150"
+              "templateHash": "17845787783944561359"
             }
           },
           "parameters": {
@@ -511,11 +496,11 @@
             },
             "storageSizeGB": {
               "type": "int",
-              "defaultValue": 20,
-              "minValue": 20,
+              "defaultValue": 32,
+              "minValue": 32,
               "maxValue": 16384,
               "metadata": {
-                "description": "Provisioned storage in GB. 20 GB is the minimum supported tier on Burstable\nFlexible Server and is comfortably above current usage (well under 1 GB).\nA storage increase MUST be a deliberate, reviewed Bicep change — never an\nautomatic upgrade — so the bill stays predictable. Raise this number only\nwhen actual usage justifies it.\n\nIMPORTANT: Azure Postgres Flexible Server storage can ONLY GROW in place;\nit cannot be shrunk on an existing server. Lowering this value below the\nserver's current size will be rejected by the Azure API at deploy time. To\nactually reclaim storage you must dump → recreate the server at the lower\ntier → restore. The 20 GB default applies to fresh deploys; for the\nexisting dev server, pass the current size (or higher) from main.bicep\nuntil you are ready to do the recreate dance.\n"
+                "description": "Provisioned storage in GB. 32 GB is the smallest valid size Azure Database for\nPostgreSQL Flexible Server accepts (the storage tiers are a fixed set starting\nat 32 GB — 20 GB is rejected with \"Invalid value given for parameter\nStorageSizeGB\"). It is comfortably above current usage (well under 1 GB).\nA storage increase MUST be a deliberate, reviewed Bicep change — never an\nautomatic upgrade — so the bill stays predictable. Raise this number only\nwhen actual usage justifies it.\n\nIMPORTANT: Azure Postgres Flexible Server storage can ONLY GROW in place;\nit cannot be shrunk on an existing server. Lowering this value below the\nserver's current size will be rejected by the Azure API at deploy time. To\nactually reclaim storage you must dump → recreate the server at the lower\ntier → restore. The 32 GB default applies to fresh deploys; for the\nexisting dev server, pass the current size (or higher) from main.bicep\nuntil you are ready to do the recreate dance.\n"
               }
             },
             "storageAutoGrow": {
@@ -629,7 +614,7 @@
             "value": "[parameters('location')]"
           },
           "vaultName": {
-            "value": "[format('kv-{0}{1}{2}', parameters('projectName'), parameters('environment'), parameters('uniqueSuffix'))]"
+            "value": "[format('kv-{0}-{1}-aue', parameters('projectName'), parameters('environment'))]"
           },
           "tenantId": {
             "value": "[subscription().tenantId]"
@@ -1233,7 +1218,7 @@
         "mode": "Incremental",
         "parameters": {
           "profileName": {
-            "value": "[format('afd-{0}{1}{2}', parameters('projectName'), parameters('environment'), parameters('uniqueSuffix'))]"
+            "value": "[format('afd-{0}-{1}-aue', parameters('projectName'), parameters('environment'))]"
           },
           "endpointName": {
             "value": "[variables('frontDoorEndpointName')]"
